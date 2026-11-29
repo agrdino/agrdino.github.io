@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Cài đặt, chia video, xem trước và xuất clip MP4 bằng Cutroom trên Windows.">
+  <title>Hướng dẫn sử dụng Cutroom</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Cutroom</a>
+      <nav aria-label="Điều hướng website">
+        <a href="index.html">Giới thiệu</a>
+        <a href="guide.html" aria-current="page">Hướng dẫn</a>
+        <a href="terms.html">Điều khoản</a>
+        <a href="privacy.html">Quyền riêng tư</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap article">
+  <h1>Hướng dẫn sử dụng</h1>
+  <p class="lede">Cutroom chạy trên máy Windows và mở giao diện bằng trình duyệt. Dùng video bạn có quyền tải, chỉnh sửa và sử dụng.</p>
+  <section aria-labelledby="install">
+    <h2 id="install">Cài đặt và mở ứng dụng</h2>
+    <ol>
+      <li>Cài Python 3.11 trở lên và bảo đảm lệnh <code>python</code> chạy được trong PowerShell.</li>
+      <li>Trong môi trường Python dùng để chạy Cutroom, cài công cụ tải và xử lý video. Nếu chưa có FFmpeg, có thể dùng gói <code>imageio-ffmpeg</code>.</li>
+    </ol>
+    <pre><code>python -m pip install yt-dlp imageio-ffmpeg</code></pre>
+    <p>Chạy <code>start.cmd</code> trong thư mục Cutroom, rồi mở địa chỉ in trong cửa sổ ứng dụng. Địa chỉ mặc định là <code>http://127.0.0.1:8765/</code>.</p>
+  </section>
+  <section aria-labelledby="cut">
+    <h2 id="cut">Chia và xuất video</h2>
+    <ol>
+      <li>Dán liên kết YouTube và nhập số phần.</li>
+      <li>Bấm <strong>Chia mốc</strong>. Nếu chưa có video trong cache, xác nhận để tải video nguồn.</li>
+      <li>Xem trước từng phần và nhập mô tả nếu cần. Tốc độ xem trước điều khiển trình phát. Tốc độ của tệp MP4 được chọn ở <strong>Tùy chọn video xuất</strong>.</li>
+      <li>Bấm <strong>Cắt</strong>. Khi hoàn tất, mở thư mục output được hiển thị hoặc bấm <strong>Tải MP4</strong> ở phần bạn cần.</li>
+    </ol>
+  </section>
+  <section aria-labelledby="storage">
+    <h2 id="storage">Quản lý tệp trên máy</h2>
+    <p>Mở biểu tượng bánh răng để xem hoặc đổi thư mục cache và output. Đường dẫn mới áp dụng cho lượt tải tiếp theo. Để dọn video nguồn và clip do Cutroom quản lý, chọn <strong>Xóa toàn bộ video Cutroom</strong> và xác nhận. Hãy sao lưu những clip muốn giữ trước khi dọn.</p>
+  </section>
+  <section aria-labelledby="troubleshooting">
+    <h2 id="troubleshooting">Xử lý lỗi thường gặp</h2>
+    <dl>
+      <dt>Trình duyệt báo mất kết nối</dt>
+      <dd>Kiểm tra cửa sổ chạy <code>start.cmd</code> và mở lại địa chỉ Cutroom in trong cửa sổ.</dd>
+      <dt>Cutroom báo thiếu FFmpeg hoặc yt-dlp</dt>
+      <dd>Cài các gói trong môi trường Python thực tế mà <code>start.cmd</code> sử dụng, sau đó khởi động lại ứng dụng.</dd>
+      <dt>Không ghi được video</dt>
+      <dd>Kiểm tra dung lượng đĩa và quyền ghi của hai thư mục trong Cài đặt.</dd>
+    </dl>
+  </section>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>Cutroom</span>
+      <nav aria-label="Thông tin pháp lý">
+        <a href="terms.html">Điều khoản sử dụng</a>
+        <a href="privacy.html">Chính sách quyền riêng tư</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

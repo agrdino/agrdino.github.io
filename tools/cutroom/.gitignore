@@ -1,0 +1,5 @@
+/.cutroom/
+/output/
+/.venv/
+__pycache__/
+/cache/
