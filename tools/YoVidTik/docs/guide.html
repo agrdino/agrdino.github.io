@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="Cài đặt, chia video, xem trước và xuất clip MP4 bằng Cutroom trên Windows.">
-  <title>Hướng dẫn sử dụng Cutroom</title>
+  <meta name="description" content="Cài đặt, chia video, xem trước và xuất clip MP4 bằng YoVidTik trên Windows.">
+  <title>Hướng dẫn sử dụng YoVidTik</title>
   <link rel="stylesheet" href="site.css">
 </head>
 <body>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Cutroom</a>
+      <a class="brand" href="index.html"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> YoVidTik</a>
       <nav aria-label="Điều hướng website">
         <a href="index.html">Giới thiệu</a>
         <a href="guide.html" aria-current="page">Hướng dẫn</a>
@@ -22,15 +22,15 @@
   </header>
   <main class="wrap article">
   <h1>Hướng dẫn sử dụng</h1>
-  <p class="lede">Cutroom chạy trên máy Windows và mở giao diện bằng trình duyệt. Dùng video bạn có quyền tải, chỉnh sửa và sử dụng.</p>
+  <p class="lede">YoVidTik chạy trên máy Windows và mở giao diện bằng trình duyệt. Dùng video bạn có quyền tải, chỉnh sửa và sử dụng.</p>
   <section aria-labelledby="install">
     <h2 id="install">Cài đặt và mở ứng dụng</h2>
     <ol>
       <li>Cài Python 3.11 trở lên và bảo đảm lệnh <code>python</code> chạy được trong PowerShell.</li>
-      <li>Trong môi trường Python dùng để chạy Cutroom, cài công cụ tải và xử lý video. Nếu chưa có FFmpeg, có thể dùng gói <code>imageio-ffmpeg</code>.</li>
+      <li>Trong môi trường Python dùng để chạy YoVidTik, cài công cụ tải và xử lý video. Nếu chưa có FFmpeg, có thể dùng gói <code>imageio-ffmpeg</code>.</li>
     </ol>
     <pre><code>python -m pip install yt-dlp imageio-ffmpeg</code></pre>
-    <p>Chạy <code>start.cmd</code> trong thư mục Cutroom, rồi mở địa chỉ in trong cửa sổ ứng dụng. Địa chỉ mặc định là <code>http://127.0.0.1:8765/</code>.</p>
+    <p>Chạy <code>start.cmd</code> trong thư mục ứng dụng. Ứng dụng sẽ tự mở trong trình duyệt mặc định. Nếu YoVidTik đã chạy trên cổng đó, <code>start.cmd</code> mở lại phiên đang chạy. Nếu tab chưa mở, dùng địa chỉ in trong cửa sổ ứng dụng. Địa chỉ mặc định là <code>http://127.0.0.1:8765/</code>.</p>
   </section>
   <section aria-labelledby="cut">
     <h2 id="cut">Chia và xuất video</h2>
@@ -41,16 +41,24 @@
       <li>Bấm <strong>Cắt</strong>. Khi hoàn tất, mở thư mục output được hiển thị hoặc bấm <strong>Tải MP4</strong> ở phần bạn cần.</li>
     </ol>
   </section>
+  <section aria-labelledby="tiktok">
+    <h2 id="tiktok">Chia sẻ clip sang TikTok</h2>
+    <p>Khi bản YoVidTik đã được cấu hình TikTok, bấm <strong>Login</strong> và cấp quyền cho tài khoản. Sau khi cắt xong, dùng nút <strong>Đăng lên TikTok</strong> ở clip bạn muốn chia sẻ.</p>
+    <ul>
+      <li>Chọn <strong>Gửi bản nháp</strong> để chuyển clip sang TikTok. Khi YoVidTik báo đã gửi thông báo, mở ứng dụng TikTok trên điện thoại và vào <strong>Hộp thư</strong> để tiếp tục chỉnh sửa và đăng.</li>
+      <li>Chọn <strong>Đăng trực tiếp</strong> để xem trước MP4, nhập mô tả, chọn quyền riêng tư và xác nhận. YoVidTik hiển thị trạng thái khi TikTok xử lý.</li>
+    </ul>
+  </section>
   <section aria-labelledby="storage">
     <h2 id="storage">Quản lý tệp trên máy</h2>
-    <p>Mở biểu tượng bánh răng để xem hoặc đổi thư mục cache và output. Đường dẫn mới áp dụng cho lượt tải tiếp theo. Để dọn video nguồn và clip do Cutroom quản lý, chọn <strong>Xóa toàn bộ video Cutroom</strong> và xác nhận. Hãy sao lưu những clip muốn giữ trước khi dọn.</p>
+    <p>Mở biểu tượng bánh răng để xem hoặc đổi thư mục cache và output. Đường dẫn mới áp dụng cho lượt tải tiếp theo. Để dọn video nguồn và clip do YoVidTik quản lý, chọn <strong>Xóa toàn bộ video YoVidTik</strong> và xác nhận. Hãy sao lưu những clip muốn giữ trước khi dọn.</p>
   </section>
   <section aria-labelledby="troubleshooting">
     <h2 id="troubleshooting">Xử lý lỗi thường gặp</h2>
     <dl>
       <dt>Trình duyệt báo mất kết nối</dt>
-      <dd>Kiểm tra cửa sổ chạy <code>start.cmd</code> và mở lại địa chỉ Cutroom in trong cửa sổ.</dd>
-      <dt>Cutroom báo thiếu FFmpeg hoặc yt-dlp</dt>
+      <dd>Kiểm tra cửa sổ chạy <code>start.cmd</code> và mở lại địa chỉ YoVidTik in trong cửa sổ.</dd>
+      <dt>YoVidTik báo thiếu FFmpeg hoặc yt-dlp</dt>
       <dd>Cài các gói trong môi trường Python thực tế mà <code>start.cmd</code> sử dụng, sau đó khởi động lại ứng dụng.</dd>
       <dt>Không ghi được video</dt>
       <dd>Kiểm tra dung lượng đĩa và quyền ghi của hai thư mục trong Cài đặt.</dd>
@@ -59,7 +67,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap footer-inner">
-      <span>Cutroom</span>
+      <span>YoVidTik</span>
       <nav aria-label="Thông tin pháp lý">
         <a href="terms.html">Điều khoản sử dụng</a>
         <a href="privacy.html">Chính sách quyền riêng tư</a>

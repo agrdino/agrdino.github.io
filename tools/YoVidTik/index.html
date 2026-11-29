@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>Cutroom · Cắt video YouTube</title>
+<title>YoVidTik · Cắt video YouTube</title>
+<link rel="icon" href="favicon.ico?v=1" type="image/x-icon">
 <link rel="stylesheet" href="web/app.css">
+<script src="web/tiktok.js" defer></script>
 <script src="web/app.js" defer></script>
 </head>
 <body>
@@ -23,21 +25,33 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+  <symbol id="i-tiktok" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.57 3.17-5.9 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></symbol>
 </svg>
 <header>
   <div class="header-inner">
-    <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> Cutroom</span>
-    <button id="open-settings" class="youtube-link icon-button" type="button" aria-label="Cài đặt" title="Cài đặt"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+    <span class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span> YoVidTik</span>
+    <div class="header-actions">
+      <button id="tiktok-connect" class="youtube-link tiktok-login" type="button" aria-label="Login TikTok" hidden>Login</button>
+      <details id="tiktok-account" class="tiktok-account" hidden>
+        <summary class="youtube-link icon-button" aria-label="Tài khoản TikTok" title="Tài khoản TikTok"><svg class="icon tiktok-icon" aria-hidden="true"><use href="#i-tiktok"></use></svg></summary>
+        <div class="tiktok-account-menu">
+          <span id="tiktok-name" hidden></span>
+          <button id="tiktok-disconnect" class="youtube-link" type="button">Ngắt kết nối</button>
+        </div>
+      </details>
+      <button id="open-settings" class="youtube-link icon-button" type="button" aria-label="Cài đặt" title="Cài đặt"><svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+    </div>
   </div>
 </header>
 <main>
   <h1>Cắt video <span>YouTube.</span></h1>
   <p class="intro">Dán link, xem trước từng phần từ video nguồn, rồi lưu các clip vào thư mục output.</p>
+  <p id="tiktok-account-status" class="hint tiktok-account-status" role="status" hidden></p>
   <div class="workspace">
     <section class="panel" aria-labelledby="source-title">
       <div class="panel-title"><h2 id="source-title">Video nguồn</h2></div>
       <div id="startup" class="startup" hidden>
-        <p>Chạy <strong>start.cmd</strong> trong thư mục này, rồi mở <a href="http://127.0.0.1:8765/">Cutroom cục bộ</a>.</p>
+        <p>Chạy <strong>start.cmd</strong> trong thư mục này để tự mở YoVidTik trong trình duyệt.</p>
       </div>
       <form id="source-form">
         <label for="source-url">Link YouTube</label>
@@ -99,7 +113,7 @@
   </div>
 </main>
 <footer class="app-footer">
-  <nav aria-label="Tài liệu Cutroom">
+  <nav aria-label="Tài liệu YoVidTik">
     <a href="docs/index.html">Giới thiệu</a>
     <a href="docs/guide.html">Hướng dẫn</a>
     <a href="docs/terms.html">Điều khoản sử dụng</a>
@@ -110,14 +124,23 @@
   <li class="segment">
     <div class="segment-header">
       <h3 data-part="title"></h3>
-      <a class="youtube-link" data-part="download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Tải MP4</a>
+      <div class="clip-actions">
+        <a class="youtube-link" data-part="download" hidden><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Tải MP4</a>
+        <button class="youtube-link" data-part="tiktok" type="button" hidden>Đăng lên TikTok</button>
+      </div>
     </div>
     <div class="segment-body">
       <section class="preview" data-part="preview">
         <video class="video-frame" data-part="video" preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>
         <div class="preview-controls">
           <button class="youtube-link icon-button" data-part="play" type="button" aria-label="Phát" title="Phát"><svg class="icon" aria-hidden="true"><use href="#i-play" data-part="play-icon"></use></svg></button>
-          <input data-part="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Vị trí phát trong phần" disabled>
+          <div class="preview-seek">
+            <div class="preview-times">
+              <span data-part="range"></span>
+              <span data-part="position"></span>
+            </div>
+            <input data-part="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Vị trí phát trong phần" disabled>
+          </div>
         </div>
         <div class="preview-adjustments">
           <div>
@@ -129,10 +152,10 @@
           </div>
           <div>
             <div class="adjustment-heading">
-              <label class="control-label" data-part="speed-label"><svg class="icon" aria-hidden="true"><use href="#i-speed"></use></svg> Tốc độ xem</label>
+              <label class="control-label" data-part="speed-label" title="Tốc độ xem"><svg class="icon" aria-hidden="true"><use href="#i-speed"></use></svg></label>
               <output data-part="speed-value">1×</output>
             </div>
-            <input data-part="speed" type="range" min="0.5" max="2" step="0.01" value="1">
+            <input data-part="speed" type="range" min="0.5" max="2" step="0.01" value="1" aria-label="Tốc độ xem">
           </div>
         </div>
         <p class="hint" data-part="status" role="status" hidden></p>
@@ -144,6 +167,61 @@
     </div>
   </li>
 </template>
+<dialog id="tiktok-dialog" class="panel settings-dialog tiktok-dialog" aria-labelledby="tiktok-title">
+  <div class="panel-title">
+    <h2 id="tiktok-title">Chia sẻ lên TikTok</h2>
+    <button id="tiktok-close" class="youtube-link icon-button" type="button" aria-label="Đóng hộp thoại TikTok"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+  </div>
+  <form id="tiktok-form" class="tiktok-form">
+    <div>
+      <label for="tiktok-mode">Cách chia sẻ</label>
+      <select id="tiktok-mode"></select>
+    </div>
+    <video id="tiktok-preview" class="video-frame" controls preload="metadata" playsinline aria-label="Xem trước clip MP4 đã xuất"></video>
+    <p id="tiktok-target" class="hint" hidden></p>
+    <div id="tiktok-options" hidden>
+      <div id="tiktok-direct-fields" class="tiktok-fields" hidden>
+        <div>
+          <label for="tiktok-caption">Mô tả</label>
+          <textarea id="tiktok-caption" rows="3" maxlength="2200"></textarea>
+        </div>
+        <div>
+          <label for="tiktok-privacy">Ai có thể xem?</label>
+          <select id="tiktok-privacy"></select>
+        </div>
+        <fieldset class="tiktok-checks">
+          <legend>Tương tác</legend>
+          <label><input id="tiktok-comments" type="checkbox"> Bình luận</label>
+          <label><input id="tiktok-duet" type="checkbox"> Duet</label>
+          <label><input id="tiktok-stitch" type="checkbox"> Stitch</label>
+        </fieldset>
+        <div class="tiktok-checks">
+          <label><input id="tiktok-commercial" type="checkbox"> Khai báo nội dung thương mại</label>
+          <fieldset id="tiktok-commercial-fields" class="tiktok-checks" hidden>
+            <legend>Loại nội dung thương mại</legend>
+            <label><input id="tiktok-own-brand" type="checkbox"> Thương hiệu của bạn</label>
+            <label><input id="tiktok-branded" type="checkbox"> Hợp tác có trả phí</label>
+            <p id="tiktok-brand-hint" class="hint"></p>
+          </fieldset>
+          <label><input id="tiktok-aigc" type="checkbox"> Nội dung do AI tạo</label>
+        </div>
+        <p class="hint">Khi đăng, bạn đồng ý với <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener noreferrer">Xác nhận sử dụng nhạc của TikTok</a><span id="tiktok-brand-policy" hidden> và <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener noreferrer">Chính sách nội dung có thương hiệu</a></span>.</p>
+      </div>
+      <p id="tiktok-draft-hint" class="hint" hidden>TikTok sẽ gửi thông báo vào Hộp thư. Mở thông báo trong ứng dụng TikTok để chỉnh sửa và đăng.</p>
+      <label class="tiktok-consent"><input id="tiktok-consent" type="checkbox"> Tôi có quyền chia sẻ clip này và xác nhận gửi clip sang TikTok.</label>
+      <button id="tiktok-send" class="primary" type="submit" disabled>Gửi clip</button>
+    </div>
+    <p id="tiktok-status" class="hint" role="status" hidden></p>
+    <progress id="tiktok-progress" max="100" aria-label="Tiến độ gửi clip sang TikTok" hidden></progress>
+    <div id="tiktok-inbox" class="tiktok-fields" hidden>
+      <p class="hint">Trên điện thoại, mở TikTok → Hộp thư → thông báo về video YoVidTik và làm theo hướng dẫn để đăng.</p>
+      <a class="youtube-link" href="https://www.tiktok.com/" target="_blank" rel="noopener noreferrer">Mở TikTok</a>
+    </div>
+    <a id="tiktok-post-link" class="youtube-link" target="_blank" rel="noopener noreferrer" hidden>Xem bài đăng</a>
+    <button id="tiktok-refresh" class="youtube-link" type="button" hidden>Kiểm tra lại trạng thái</button>
+    <button id="tiktok-retry" class="youtube-link" type="button" hidden>Chuẩn bị gửi lại</button>
+  </form>
+</dialog>
 <dialog id="settings-dialog" class="panel settings-dialog" aria-labelledby="settings-title">
   <div class="panel-title">
     <h2 id="settings-title">Cài đặt lưu trữ</h2>
@@ -171,8 +249,8 @@
     <p class="hint">Đường dẫn mới áp dụng từ lượt tải tiếp theo.</p>
   </form>
   <div class="danger-area">
-    <p class="hint">Dọn video nguồn và clip đã xuất do Cutroom lưu trên máy, kể cả ở thư mục đã dùng trước đây.</p>
-    <button id="purge-videos" class="youtube-link danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa toàn bộ video Cutroom</button>
+    <p class="hint">Dọn video nguồn và clip đã xuất do YoVidTik lưu trên máy, kể cả ở thư mục đã dùng trước đây.</p>
+    <button id="purge-videos" class="youtube-link danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa toàn bộ video YoVidTik</button>
   </div>
   <p id="settings-status" class="hint" role="status" hidden></p>
 </dialog>
