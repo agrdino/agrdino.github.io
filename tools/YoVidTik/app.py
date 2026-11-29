@@ -1,6 +1,9 @@
 import argparse
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from errno import EADDRINUSE
+from http.client import HTTPConnection, HTTPException, HTTPResponse
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
@@ -12,11 +15,13 @@ import shutil
 import socket
 import subprocess
 import sys
-from threading import Lock
-from urllib.parse import parse_qs, urlsplit
+from threading import Lock, Thread
+from urllib.parse import parse_qs, urlencode, urlsplit
+import webbrowser
 
 from progress import ProgressTimeout, stream_command
 from storage import Storage, StorageError, folder
+from tiktok import CALLBACK, OAUTH_COOKIE, SCOPES, TikTok, TikTokError
 
 
 ROOT: Path = Path(__file__).resolve().parent
@@ -25,11 +30,14 @@ VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
 JOB_ROUTE = re.compile(r"/api/jobs/([a-f0-9]{16})(/cut)?")
 SOURCE_ROUTE = re.compile(r"/source/([a-f0-9]{16})")
 OUTPUT_ROUTE = re.compile(r"/output/([a-f0-9]{16})/(phan-\d{2}\.mp4)")
+TIKTOK_CLIP_ROUTE = re.compile(r"/api/tiktok/clip/([a-f0-9]{16})/([1-9][0-9]?)/(prepare|send|status)")
 WEB_ROUTES: dict[str, str] = {
     "/": "index.html",
     "/index.html": "index.html",
+    "/favicon.ico": "favicon.ico",
     "/web/app.css": "web/app.css",
     "/web/app.js": "web/app.js",
+    "/web/tiktok.js": "web/tiktok.js",
     "/docs/": "docs/index.html",
     "/docs/index.html": "docs/index.html",
     "/docs/guide.html": "docs/guide.html",
@@ -41,13 +49,14 @@ WEB_TYPES: dict[str, str] = {
     ".html": "text/html; charset=utf-8",
     ".css": "text/css; charset=utf-8",
     ".js": "text/javascript; charset=utf-8",
+    ".ico": "image/x-icon",
 }
 PAGE_POLICY: str = "default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
 DURATION = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
 VIDEO_STREAM = re.compile(r"Stream .* Video: (\w+)")
 AUDIO_STREAM = re.compile(r"Stream .* Audio: (\w+)")
 LOCK = Lock()
-WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="cutroom")
+WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="yovidtik")
 ACTIVE: str | None = None
 FFMPEG: str = ""
 DOWNLOADER: list[str] = []
@@ -96,7 +105,7 @@ def find_tools() -> tuple[str, list[str]]:
         return ffmpeg, [downloader]
     if importlib.util.find_spec("yt_dlp"):
         return ffmpeg, [sys.executable, "-m", "yt_dlp"]
-    raise VideoError("Cần cài yt-dlp vào môi trường Python của Cutroom.")
+    raise VideoError("Cần cài yt-dlp vào môi trường Python của YoVidTik.")
 
 
 def run(command: list[str], timeout: int) -> subprocess.CompletedProcess[str]:
@@ -154,8 +163,8 @@ def download_source(job: dict) -> tuple[str, int]:
         "--ignore-config", "--no-playlist", "--newline", "--progress", "--progress-delta", "0.25",
         "--no-cache-dir", "--no-warnings", "--socket-timeout", "20", "--retries", "2", "--fragment-retries", "2",
         "--match-filters", "!is_live & !is_upcoming", "--format", selection,
-        "--progress-template", "download:cutroom-progress:%(progress)j",
-        "--print", "after_move:cutroom-file:%(filepath)j", "--print", "after_move:cutroom-title:%(title)j",
+        "--progress-template", "download:yovidtik-progress:%(progress)j",
+        "--print", "after_move:yovidtik-file:%(filepath)j", "--print", "after_move:yovidtik-title:%(title)j",
         "--output", str(job_dir / "download.%(ext)s"),
     ]
     if ffmpeg:
@@ -169,13 +178,13 @@ def download_source(job: dict) -> tuple[str, int]:
 
     def report(line: str) -> bool:
         key, _, value = line.partition(":")
-        if key not in {"cutroom-progress", "cutroom-file", "cutroom-title"}:
+        if key not in {"yovidtik-progress", "yovidtik-file", "yovidtik-title"}:
             return False
         try:
             data = json.loads(value)
         except ValueError:
             return True
-        if key != "cutroom-progress":
+        if key != "yovidtik-progress":
             if isinstance(data, str):
                 metadata[key] = data
             return True
@@ -197,8 +206,8 @@ def download_source(job: dict) -> tuple[str, int]:
 
     failure: str = "Không tải được video từ YouTube. Hãy kiểm tra link, quyền xem và kết nối mạng."
     progress_run(command + ["--", job["url"]], report, failure)
-    downloaded: Path = Path(metadata.get("cutroom-file", "")).resolve()
-    title: str = metadata.get("cutroom-title", "Video YouTube")
+    downloaded: Path = Path(metadata.get("yovidtik-file", "")).resolve()
+    title: str = metadata.get("yovidtik-title", "Video YouTube")
     if downloaded.parent != job_dir.resolve() or not downloaded.is_file():
         raise VideoError(failure)
     set_progress(job, None, "Đang chuẩn bị video để xem trước…")
@@ -317,14 +326,14 @@ def report_failure(job: dict, error: Exception, status: str) -> None:
     if not isinstance(error, VideoError):
         import traceback
         traceback.print_exc()
-    message: str = str(error) if isinstance(error, VideoError) else "Xử lý video bị lỗi. Hãy kiểm tra log của Cutroom."
+    message: str = str(error) if isinstance(error, VideoError) else "Xử lý video bị lỗi. Hãy kiểm tra log của YoVidTik."
     update_job(job, status=status, error=message, completed=0, progress=None)
 
 
 def cut_job(job: dict) -> None:
     global ACTIVE
     target: Path = output_job(job)
-    staging: Path = target.parent / f".cutroom-{job['id']}-{secrets.token_hex(4)}"
+    staging: Path = target.parent / f".yovidtik-{job['id']}-{secrets.token_hex(4)}"
     try:
         staging.mkdir()
         source: Path = source_file(job)
@@ -387,7 +396,7 @@ root = tk.Tk()
 try:
     root.withdraw()
     root.attributes("-topmost", True)
-    picked = filedialog.askdirectory(parent=root, initialdir=sys.argv[1], title="Chọn thư mục cho Cutroom")
+    picked = filedialog.askdirectory(parent=root, initialdir=sys.argv[1], title="Chọn thư mục cho YoVidTik")
     if picked:
         print(picked)
 finally:
@@ -401,11 +410,66 @@ finally:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self, code: int | str = "-", size: int | str = "-") -> None:
+        if urlsplit(self.path).path == CALLBACK:
+            self.log_message('"%s %s" %s %s', self.command, CALLBACK, code, size)
+        else:
+            super().log_request(code, size)
+
+    def tiktok(self) -> TikTok:
+        service: TikTok | None = self.server.tiktok
+        if service is None:
+            raise TikTokError("Dịch vụ TikTok chưa được khởi tạo.", 503)
+        return service
+
+    def tiktok_callback(self) -> None:
+        query: dict = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+        result: dict[str, str] = {"tiktok": "connected"}
+        try:
+            cookies = SimpleCookie(self.headers.get("Cookie", ""))
+            nonce: str = cookies[OAUTH_COOKIE].value if OAUTH_COOKIE in cookies else ""
+            self.tiktok().complete(query.get("state", [""])[0], nonce, query.get("code", [""])[0], "error" in query)
+        except (CookieError, TikTokError) as error:
+            result = {"tiktok": "error", "message": str(error) if isinstance(error, TikTokError) else "Phiên TikTok không hợp lệ."}
+        self.send_response(303)
+        self.send_header("Location", "/?" + urlencode(result))
+        self.send_header("Set-Cookie", f"{OAUTH_COOKIE}=; Path={CALLBACK}; Max-Age=0; HttpOnly; SameSite=Lax")
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.end_headers()
+
+    def tiktok_connect(self) -> None:
+        url, nonce = self.tiktok().begin(self.headers.get("Host", "").lower())
+        cookie: str = f"{OAUTH_COOKIE}={nonce}; Path={CALLBACK}; Max-Age=600; HttpOnly; SameSite=Lax"
+        self.send_data(encode_json({"url": url}), "application/json; charset=utf-8", headers={"Set-Cookie": cookie})
+
+    def tiktok_clip(self, job_id: str, number: int, action: str, payload: dict) -> None:
+        mode: object = payload.get("mode")
+        if not isinstance(mode, str) or mode not in SCOPES:
+            raise TikTokError("Hãy chọn cách gửi clip sang TikTok.")
+        service: TikTok = self.tiktok()
+        with LOCK:
+            job: dict | None = STORAGE.read_job(job_id)
+            if not job or job["status"] != "done" or not any(part["number"] == number for part in job["parts"]):
+                raise TikTokError("Không tìm thấy clip đã cắt.", 404)
+            clip: Path = output_job(job) / clip_name(number)
+            if action == "send":
+                record: dict = service.queue(job_id, number, mode, clip, payload)
+        if action == "send":
+            self.json_response(record, 202)
+        elif action == "status":
+            self.json_response(service.status(job_id, number, mode))
+        else:
+            if not clip.is_file():
+                raise TikTokError("Clip đã xuất không còn trên máy.", 404)
+            self.json_response(service.prepare(job_id, number, mode, clip))
+
     def local_request(self) -> bool:
         port: int = self.server.server_port
         if self.headers.get("Host", "").lower() in {f"127.0.0.1:{port}", f"localhost:{port}"}:
             return True
-        self.json_response({"error": "Hãy mở Cutroom từ địa chỉ localhost."}, 403)
+        self.json_response({"error": "Hãy mở YoVidTik từ địa chỉ localhost."}, 403)
         return False
 
     def do_GET(self) -> None:
@@ -418,6 +482,14 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request():
             return
         path: str = urlsplit(self.path).path
+        if path == CALLBACK and not head:
+            self.tiktok_callback()
+            return
+        if path == "/api/tiktok/account":
+            service: TikTok | None = self.server.tiktok
+            account: dict = service.account() if service is not None else {"configured": False, "connected": False}
+            self.send_data(encode_json(account), "application/json; charset=utf-8", head=head)
+            return
         if path == "/docs":
             self.send_response(308)
             self.send_header("Location", "/docs/")
@@ -459,7 +531,8 @@ class Handler(BaseHTTPRequestHandler):
                 job = STORAGE.read_job(match[1])
                 clip: Path | None = output_job(job) / match[2] if job and job["status"] == "done" else None
             if clip and clip.is_file():
-                self.serve_file(clip, head, download=True)
+                preview: bool = parse_qs(urlsplit(self.path).query).get("preview") == ["1"]
+                self.serve_file(clip, head, download=not preview)
                 return
         self.send_data(encode_json({"error": "Không tìm thấy dữ liệu."}), "application/json; charset=utf-8", 404, head=head)
 
@@ -467,7 +540,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.local_request():
             return
         if self.headers.get("Sec-Fetch-Site") in {"cross-site", "same-site"}:
-            self.json_response({"error": "Hãy gửi yêu cầu từ trang Cutroom."}, 403)
+            self.json_response({"error": "Hãy gửi yêu cầu từ trang YoVidTik."}, 403)
             return
         path: str = urlsplit(self.path).path
         try:
@@ -480,10 +553,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.choose_folder(payload)
             elif path == "/api/settings/purge":
                 self.purge_videos(payload)
+            elif path == "/api/tiktok/connect":
+                self.tiktok_connect()
+            elif path == "/api/tiktok/disconnect":
+                self.tiktok().disconnect()
+                self.json_response(self.tiktok().account())
+            elif match := TIKTOK_CLIP_ROUTE.fullmatch(path):
+                self.tiktok_clip(match[1], int(match[2]), match[3], payload)
             elif (match := JOB_ROUTE.fullmatch(path)) and match[2]:
                 self.start_cut(match[1], payload)
             else:
                 self.json_response({"error": "Không tìm thấy thao tác."}, 404)
+        except TikTokError as error:
+            self.json_response({"error": str(error), "code": error.code}, error.status)
         except (StorageError, VideoError) as error:
             self.json_response({"error": str(error)}, 400)
 
@@ -510,8 +592,8 @@ class Handler(BaseHTTPRequestHandler):
         if payload.get("confirm") is not True:
             raise StorageError("Cần xác nhận trước khi xóa video.")
         with LOCK:
-            if ACTIVE is not None:
-                self.json_response({"error": "Hãy đợi thao tác tải hoặc cắt hoàn tất trước khi xóa."}, 409)
+            if ACTIVE is not None or (self.server.tiktok is not None and self.server.tiktok.sending):
+                self.json_response({"error": "Hãy đợi thao tác tải, cắt hoặc gửi TikTok hoàn tất trước khi xóa."}, 409)
                 return
             result: dict = STORAGE.purge()
         self.json_response(result)
@@ -663,7 +745,7 @@ class Handler(BaseHTTPRequestHandler):
     def json_response(self, body: dict, status: int = 200) -> None:
         self.send_data(encode_json(body), "application/json; charset=utf-8", status)
 
-    def send_data(self, content: bytes, content_type: str, status: int = 200, head: bool = False, policy: str = "") -> None:
+    def send_data(self, content: bytes, content_type: str, status: int = 200, head: bool = False, policy: str = "", headers: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(content)))
@@ -671,6 +753,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         if policy:
             self.send_header("Content-Security-Policy", policy)
+        if headers:
+            for name, value in headers.items():
+                self.send_header(name, value)
         self.end_headers()
         if not head:
             self.wfile.write(content)
@@ -681,6 +766,7 @@ def encode_json(body: dict) -> bytes:
 
 
 class LocalServer(ThreadingHTTPServer):
+    tiktok: TikTok | None = None
     allow_reuse_address = os.name != "nt"
 
     def server_bind(self) -> None:
@@ -688,19 +774,68 @@ class LocalServer(ThreadingHTTPServer):
             self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         super().server_bind()
 
+
+def open_browser(url: str) -> None:
+    try:
+        if webbrowser.open(url, new=2):
+            return
+    except (OSError, webbrowser.Error):
+        pass
+    print(f"Không thể tự mở trình duyệt. Hãy mở {url}", flush=True)
+
+
+def handle_bind_error(port: int, error: OSError, reopen: bool) -> None:
+    if not port:
+        raise error
+    port_in_use: bool = error.errno == EADDRINUSE or getattr(error, "winerror", None) == 10048
+    existing_app: bool = False
+    connection: HTTPConnection = HTTPConnection("127.0.0.1", port, timeout=2)
+    try:
+        connection.connect()
+        port_in_use = True
+        if reopen:
+            connection.request("GET", "/")
+            response: HTTPResponse = connection.getresponse()
+            if response.status == 200:
+                page: bytes = response.read(4096)
+                existing_app = b'src="web/app.js"' in page and b"<title>YoVidTik " in page
+    except (OSError, HTTPException):
+        pass
+    finally:
+        connection.close()
+    if existing_app:
+        url: str = f"http://127.0.0.1:{port}/"
+        print(f"YoVidTik đang chạy tại {url}", flush=True)
+        open_browser(url)
+        return
+    if port_in_use:
+        raise VideoError(f"Cổng {port} đang được sử dụng. Hãy chạy start.cmd --port <cổng trống>.") from error
+    raise error
+
+
 def main() -> None:
     global STORAGE, FFMPEG, DOWNLOADER
-    parser = argparse.ArgumentParser(description="Cutroom - local YouTube preview and split")
+    parser = argparse.ArgumentParser(description="YoVidTik - local YouTube preview and split")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--data-dir", type=Path)
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--open-browser", action="store_true", help="Open YoVidTik in the default browser")
     options = parser.parse_args()
     try:
-        FFMPEG, DOWNLOADER = find_tools()
-        STORAGE = Storage(ROOT, options.data_dir, options.output_dir)
-        with LocalServer(("127.0.0.1", options.port), Handler) as server:
-            print(f"Cutroom: http://127.0.0.1:{server.server_port}/", flush=True)
+        try:
+            server: LocalServer = LocalServer(("127.0.0.1", options.port), Handler)
+        except OSError as error:
+            handle_bind_error(options.port, error, options.open_browser)
+            return
+        with server:
+            FFMPEG, DOWNLOADER = find_tools()
+            STORAGE = Storage(ROOT, options.data_dir, options.output_dir)
+            server.tiktok = TikTok(STORAGE.internal, server.server_port, lambda clip: probe(clip)[0])
+            url: str = f"http://127.0.0.1:{server.server_port}/"
+            print(f"YoVidTik: {url}", flush=True)
             print(f"Cache: {STORAGE.cache}\nOutput: {STORAGE.output}", flush=True)
+            if options.open_browser:
+                Thread(target=open_browser, args=(url,), daemon=True).start()
             server.serve_forever()
     except KeyboardInterrupt:
         pass

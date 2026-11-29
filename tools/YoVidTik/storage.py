@@ -31,7 +31,7 @@ def folder(raw: object) -> Path:
         raise StorageError("Hãy nhập đầy đủ đường dẫn thư mục.")
     path: Path = Path(os.path.expandvars(raw.strip())).expanduser()
     if not path.is_absolute():
-        raise StorageError("Hãy dùng đường dẫn đầy đủ, ví dụ D:\\Cutroom\\output.")
+        raise StorageError("Hãy dùng đường dẫn đầy đủ, ví dụ D:\\YoVidTik\\output.")
     try:
         return path.resolve()
     except (OSError, RuntimeError) as error:
@@ -52,7 +52,7 @@ def real_directory(path: Path) -> bool:
 
 class Storage:
     def __init__(self, root: Path, cache: Path | None = None, output: Path | None = None):
-        self.internal: Path = (root / ".cutroom").resolve()
+        self.internal: Path = (root / ".yovidtik").resolve()
         self.default_cache: Path = (root / "cache").resolve()
         self.default_output: Path = (root / "output").resolve()
         self.settings_path: Path = self.internal / "settings.json"
@@ -75,7 +75,7 @@ class Storage:
         if cache == output:
             raise StorageError("Hãy chọn hai thư mục khác nhau cho cache và output.")
         if any(path == self.index or path.is_relative_to(self.index) for path in (cache, output)):
-            raise StorageError("Hãy chọn thư mục khác với thư mục quản lý công việc của Cutroom.")
+            raise StorageError("Hãy chọn thư mục khác với thư mục quản lý công việc của YoVidTik.")
         try:
             for path in (cache, output):
                 path.mkdir(parents=True, exist_ok=True)
@@ -196,7 +196,7 @@ class Storage:
         remove_files(cache_job, SOURCE_FILE)
         remove_files(output_job, clip_files, remove_dir=True)
         if real_directory(output):
-            for partial in output.glob(f".cutroom-{job['id']}-*"):
-                if re.fullmatch(r"\.cutroom-[a-f0-9]{16}-[a-f0-9]{8}", partial.name):
+            for partial in output.glob(f".yovidtik-{job['id']}-*"):
+                if re.fullmatch(r"\.yovidtik-[a-f0-9]{16}-[a-f0-9]{8}", partial.name):
                     remove_files(partial, clip_files, remove_dir=True)
         return deleted, failures

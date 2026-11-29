@@ -10,7 +10,7 @@ const ui = Object.fromEntries([
   "total", "empty", "result", "segments", "save-status", "video-title", "cut", "cut-status",
 ].map((id) => [id, document.getElementById(id)]));
 
-const lastJobKey = "cutroom:local:last-job";
+const lastJobKey = "yovidtik:local:last-job";
 const sessionValues = new Map();
 let job = null;
 let displayed = null;
@@ -50,7 +50,7 @@ async function api(path, payload) {
   };
   let response;
   try { response = await fetch(path, options); }
-  catch { throw new Error("Mất kết nối với máy chủ cục bộ. Hãy kiểm tra Cutroom và thử lại."); }
+  catch { throw new Error("Mất kết nối với máy chủ cục bộ. Hãy kiểm tra YoVidTik và thử lại."); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(data.error || "Máy chủ không xử lý được yêu cầu này.");
@@ -219,7 +219,7 @@ async function saveSettings(event) {
 
 async function purgeVideos() {
   if (settingsBusy || operating || !settings) return;
-  if (!window.confirm("Xóa vĩnh viễn video nguồn và tất cả clip do Cutroom lưu trên máy?")) return;
+  if (!window.confirm("Xóa vĩnh viễn video nguồn và tất cả clip do YoVidTik lưu trên máy?")) return;
   settingsBusy = true;
   refreshSettingsControls();
   clearPreviews();
@@ -254,6 +254,25 @@ function loadPreview(preview) {
   if (!preview.video.hasAttribute("src")) preview.video.src = sourceFragment(preview);
 }
 
+function formatPreviewTime(time) {
+  const seconds = Math.floor(time);
+  const hours = Math.floor(seconds / 3600);
+  const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
+  if (hours > 0) parts.unshift(hours);
+  return parts.map((value) => String(value).padStart(2, "0")).join(":");
+}
+
+function setPreviewPosition(preview, time) {
+  const { dom, start, end } = preview;
+  const position = Math.max(start, Math.min(end, time));
+  dom.seek.value = String(Math.round((position - start) * 1000 / (end - start)));
+  const label = formatPreviewTime(position);
+  if (dom.position.textContent !== label) {
+    dom.position.textContent = label;
+    dom.seek.setAttribute("aria-valuetext", label);
+  }
+}
+
 function setPreviewControls(preview) {
   const { dom, video } = preview;
   dom.seek.disabled = !preview.ready;
@@ -271,12 +290,12 @@ function stopFrame(preview) {
 }
 
 function guardPlayback(preview, time = preview.video.currentTime) {
-  const { start, end, video, dom } = preview;
+  const { start, end, video } = preview;
   if (preview.disposed || !preview.ready || video.seeking) return;
   if (time >= end) {
     preview.ended = true;
     video.pause();
-    dom.seek.value = "1000";
+    setPreviewPosition(preview, end);
     if (video.currentTime > end) video.currentTime = Math.max(start, end - 0.001);
     return;
   }
@@ -284,7 +303,7 @@ function guardPlayback(preview, time = preview.video.currentTime) {
     video.currentTime = start;
     return;
   }
-  if (!preview.ended) dom.seek.value = String(Math.max(0, Math.min(1000, Math.round((time - start) * 1000 / (end - start)))));
+  if (!preview.ended) setPreviewPosition(preview, time);
 }
 
 function checkFrame(preview) {
@@ -319,7 +338,10 @@ async function togglePlayback(preview) {
   if (activePreview && activePreview !== preview) activePreview.video.pause();
   activePreview = preview;
   loadPreview(preview);
-  if (preview.ready && (preview.ended || video.currentTime < start || video.currentTime >= end - 0.035)) video.currentTime = start;
+  if (preview.ready && (preview.ended || video.currentTime < start || video.currentTime >= end - 0.035)) {
+    video.currentTime = start;
+    setPreviewPosition(preview, start);
+  }
   preview.ended = false;
   showPreviewStatus(preview, "");
   try { await video.play(); }
@@ -340,6 +362,7 @@ function wirePreview(preview) {
     checkFrame(preview);
   });
   video.addEventListener("timeupdate", () => guardPlayback(preview));
+  video.addEventListener("seeked", () => guardPlayback(preview));
   video.addEventListener("play", () => {
     if (preview.disposed) return;
     if (activePreview && activePreview !== preview) activePreview.video.pause();
@@ -352,13 +375,13 @@ function wirePreview(preview) {
     stopFrame(preview);
     if (preview.ready && video.currentTime >= end - 0.035) {
       preview.ended = true;
-      dom.seek.value = "1000";
+      setPreviewPosition(preview, end);
     }
     setPreviewControls(preview);
   });
   video.addEventListener("ended", () => {
     preview.ended = true;
-    dom.seek.value = "1000";
+    setPreviewPosition(preview, end);
     setPreviewControls(preview);
   });
   video.addEventListener("error", () => {
@@ -374,6 +397,7 @@ function wirePreview(preview) {
     preview.ended = target >= end;
     if (preview.ended) video.pause();
     video.currentTime = Math.min(target, Math.max(start, end - 0.035));
+    setPreviewPosition(preview, target);
   });
   for (const slider of [dom.volume, dom.speed]) slider.addEventListener("input", () => applyPreviewAdjustments(preview));
 }
@@ -398,8 +422,8 @@ function clearPreviews() {
 
 function createPartCard(part, description, save) {
   const item = ui["part-template"].content.firstElementChild.cloneNode(true);
-  const fields = ["title", "download", "preview", "video", "play", "play-icon", "seek", "volume", "volume-icon", "volume-label", "volume-value",
-    "speed", "speed-label", "speed-value", "description", "description-label", "status"];
+  const fields = ["title", "download", "preview", "video", "play", "play-icon", "seek", "range", "position", "volume", "volume-icon", "volume-label", "volume-value",
+    "speed", "speed-label", "speed-value", "description", "description-label", "status", "tiktok"];
   const dom = Object.fromEntries(fields.map((key) => [key, item.querySelector('[data-part="' + key + '"]')]));
   const name = "phan-" + String(part.number).padStart(2, "0") + ".mp4";
   dom.title.textContent = "Phần " + part.number;
@@ -421,9 +445,15 @@ function createPartCard(part, description, save) {
     dom, video: dom.video, number: part.number, jobId: job.id, start: part.start_ms / 1000, end: part.end_ms / 1000,
     frameRequest: null, ready: false, ended: false, disposed: false,
   };
+  dom.range.textContent = formatPreviewTime(preview.start) + "-" + formatPreviewTime(preview.end);
+  setPreviewPosition(preview, preview.start);
   setPreviewControls(preview);
   wirePreview(preview);
-  return { item, preview, download: dom.download };
+  yoVidTikTikTok.bindClip(dom.tiktok, job.id, part.number, () => {
+    activePreview?.video.pause();
+    return dom.description.value;
+  });
+  return { item, preview, download: dom.download, tiktok: dom.tiktok };
 }
 
 function renderParts() {
@@ -431,7 +461,7 @@ function renderParts() {
   if (displayed === view) return;
   displayed = view;
   const videoId = new URL(job.url).searchParams.get("v");
-  const key = "cutroom:notes:v2:" + videoId + ":" + job.count;
+  const key = "yovidtik:notes:v2:" + videoId + ":" + job.count;
   const existing = readValue(key);
   const notes = Array.isArray(existing) ? existing : [];
 
@@ -467,7 +497,10 @@ function renderJob() {
   message("form-error", job.error);
   if (hasParts) {
     renderParts();
-    for (const control of segmentControls) control.download.hidden = job.status !== "done";
+    for (const control of segmentControls) {
+      control.download.hidden = job.status !== "done";
+      control.tiktok.hidden = job.status !== "done";
+    }
   }
   refreshSourceControls();
   const output = job.output_path || (job.output_root ? job.output_root + "\\" + job.id : "output/" + job.id);
@@ -583,5 +616,6 @@ if (location.protocol === "file:") {
   ui["open-settings"].disabled = true;
   ui.startup.hidden = false;
 } else {
+  yoVidTikTikTok.init();
   void restoreJob();
 }
