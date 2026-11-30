@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3D UnFold V103</title>
+<title>3D UnFold V107</title>
 <style>
 :root{--bg:#f4f3ee;--panel:#fff;--ink:#1d1d1b;--mut:#6b6a64;--line:#d6d3c8;--acc:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--panel:#1e1e1c;--ink:#ecebe6;--mut:#9b9a93;--line:#3a3935;--acc:#fb923c;color-scheme:dark}}
@@ -145,6 +145,8 @@ input[type=number],input.math-size{touch-action:pan-y;cursor:ew-resize}
 #net .rotate-stem{stroke:#2563eb;stroke-width:1.2;vector-effect:non-scaling-stroke;pointer-events:none}
 #net .rotate-handle{fill:#fff;stroke:#2563eb;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab;pointer-events:all}
 #net.move .rotate-handle,#net.move .rotate-handle:active{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M25%2013a10%2010%200%201%200-3%2011M25%205v8h-8%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M25%2013a10%2010%200%201%200-3%2011M25%205v8h-8%22%20stroke%3D%22%23222%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 16 16, crosshair}
+#net polygon.split-picked{fill:#ffe000!important;fill-opacity:.82;stroke:#272210;stroke-width:2;stroke-dasharray:4 2;vector-effect:non-scaling-stroke}
+#net .move-marquee{fill:var(--acc);fill-opacity:.15;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:5 3;vector-effect:non-scaling-stroke;pointer-events:none}
 body.rotating-piece,body.rotating-piece *{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M25%2013a10%2010%200%201%200-3%2011M25%205v8h-8%22%20stroke%3D%22white%22%20stroke-width%3D%225%22%2F%3E%3Cpath%20d%3D%22M25%2013a10%2010%200%201%200-3%2011M25%205v8h-8%22%20stroke%3D%22%23222%22%20stroke-width%3D%222.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 16 16, crosshair!important}
 input.math-size{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
 input.math-size[aria-invalid=true]{border-color:#dc2626}
@@ -152,6 +154,7 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
 #net:not(.edit):not(.erase):not(.move):not(.tris) .piece-name{pointer-events:all;cursor:default}
 #net.name-edit .piece-name{cursor:move!important}
 #resizeDialog[open]{position:absolute;inset:auto 8px 8px auto;margin:0;z-index:4;width:min(320px,calc(100% - 16px));max-height:calc(100% - 16px);padding:10px}
+#view .split-marquee{position:absolute;z-index:3;pointer-events:none;border:1px dashed var(--acc);background:color-mix(in srgb,var(--acc) 16%,transparent)}
 #tipDepthDialog[open],#splitObjDialog[open]{position:absolute;inset:auto auto 8px 8px;margin:0;z-index:3;width:min(300px,calc(100% - 16px))}
 #nameDialog[open]{position:fixed;inset:12px 12px auto auto;margin:0;z-index:1100;width:min(330px,calc(100% - 24px))}
 #net.tris polygon{cursor:crosshair}
@@ -2036,9 +2039,121 @@ function bindFaceSplit(canvas){
  const button=$('splitObj'),dialog=$('splitObjDialog'),apply=$('applySplitObj'),count=$('splitObjCount'),ray=new THREE.Raycaster(),picked=new Set();
  $('view').append(dialog);
  let active=false,overlay=null,down=null,model=null;
+ const marquee=document.createElement('div');
+ marquee.className='split-marquee';marquee.hidden=true;$('view').append(marquee);
+ function selectBox(left,top,right,bottom,ids){
+  const object=R3.mesh,camera=R3.cam,rect=canvas.getBoundingClientRect(),vector=new THREE.Vector3();
+  object.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+  const edges=[p=>p[0]-left,p=>right-p[0],p=>p[1]-top,p=>bottom-p[1]];
+  for(let t=0;t<R3.isid.length;t++){
+   if(R3.isid[t]<0||ids.has(t))continue;
+   const points=[0,3,6].map(i=>{
+    vector.fromArray(R3.pos,t*9+i).applyMatrix4(object.matrixWorld).project(camera);
+    return [rect.left+(vector.x+1)*rect.width/2,rect.top+(1-vector.y)*rect.height/2];
+   });
+   const clipped=edges.reduce((polygon,distance)=>clipPaperPolygon(polygon,distance),points);
+   if(Math.abs(grayPolygonArea(clipped))<.1)continue;
+   const center=clipped.reduce((sum,p)=>paperAdd(sum,p,1/clipped.length),[0,0]);
+   const samples=[center,...clipped.map(p=>paperAdd(center,paperSub(p,center),.7))];
+   if(samples.some(([x,y])=>{
+    ray.setFromCamera({x:(x-rect.left)/rect.width*2-1,y:1-(y-rect.top)/rect.height*2},camera);
+    return ray.intersectObject(object)[0]?.faceIndex===t;
+   }))ids.add(t);
+  }
+ }
+ function boxBounds(event){
+  const rect=canvas.getBoundingClientRect();
+  const x=Math.max(rect.left,Math.min(rect.right,event.clientX));
+  const y=Math.max(rect.top,Math.min(rect.bottom,event.clientY));
+  return [Math.min(boxDrag.x,x),Math.min(boxDrag.y,y),Math.max(boxDrag.x,x),Math.max(boxDrag.y,y)];
+ }
+ let boxDrag=null,boxFrame=0;
+ const net=$('net');
+ function clearBox(){
+  if(boxFrame){cancelAnimationFrame(boxFrame);boxFrame=0;}
+  boxDrag?.rect?.remove();boxDrag=null;marquee.hidden=true;
+ }
+ function refreshBox(event){
+  const box=boxDrag;
+  if(!box||box.model!==mesh)return;
+  const ids=new Set(box.base);
+  if(Math.abs(event.clientX-box.x)>=4&&Math.abs(event.clientY-box.y)>=4){
+   if(box.paper){
+    const [left,top,right,bottom]=marqueeBounds(box.start,paperPoint(event));
+    const region=[[left,top],[right,top],[right,bottom],[left,bottom]];
+    for(let t=0;t<unf.isl.length;t++)if(unf.isl[t]>=0&&polygonOverlap(region,lay.fin[t]))ids.add(t);
+   }else selectBox(...boxBounds(event),ids);
+  }
+  replacePicked(ids);
+ }
+ function replacePicked(ids){
+  if(picked.size===ids.size&&[...ids].every(t=>picked.has(t)))return;
+  picked.clear();ids.forEach(t=>picked.add(t));draw();
+ }
+ function startBox(event,paper){
+  down=null;
+  boxDrag={id:event.pointerId,x:event.clientX,y:event.clientY,base:new Set(picked),paper,model:mesh};
+  if(paper){
+   const svg=net.firstElementChild,rect=document.createElementNS(svg.namespaceURI,'rect');
+   rect.setAttribute('class','move-marquee');svg.append(rect);
+   boxDrag.start=paperPoint(event);boxDrag.rect=rect;
+  }
+  event.preventDefault();event.stopImmediatePropagation();
+ }
+ function toggleFace(t){
+  if(!Number.isInteger(t)||unf?.isl[t]<0||!unf?.pos[t])return;
+  if(model!==mesh){picked.clear();model=mesh;}
+  if(picked.has(t))picked.delete(t);else picked.add(t);
+  if(!dialog.open)dialog.show();
+  draw();
+ }
+ net.addEventListener('pointerdown',event=>{
+  if(!active||event.button!==0||!lay||boxDrag)return;
+  if(event.shiftKey){startBox(event,true);return;}
+  const face=event.target.closest?.('polygon[data-tri]:not(.glue-tab)');
+  if(!face)return;
+  down={id:event.pointerId,x:event.clientX,y:event.clientY,triangle:Number(face.dataset.tri),paper:true};
+  event.preventDefault();event.stopImmediatePropagation();
+ },true);
+ canvas.addEventListener('pointerdown',event=>{
+  if(active&&event.shiftKey&&event.button===0&&R3.mesh&&!boxDrag)startBox(event,false);
+ },true);
+ window.addEventListener('pointermove',event=>{
+  if(boxDrag?.id!==event.pointerId)return;
+  if(boxDrag.paper){
+   const [left,top,right,bottom]=marqueeBounds(boxDrag.start,paperPoint(event));
+   for(const [key,value] of Object.entries({x:left,y:top,width:right-left,height:bottom-top}))boxDrag.rect.setAttribute(key,String(value));
+  }else{
+   const box=$('view').getBoundingClientRect(),[left,top,right,bottom]=boxBounds(event);
+   Object.assign(marquee.style,{left:left-box.left+'px',top:top-box.top+'px',width:right-left+'px',height:bottom-top+'px'});
+   marquee.hidden=false;
+  }
+  boxDrag.latest=event;
+  if(!boxFrame)boxFrame=requestAnimationFrame(()=>{
+   boxFrame=0;
+   if(boxDrag?.latest&&active)refreshBox(boxDrag.latest);
+  });
+ },true);
+ for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+  if(boxDrag?.id===event.pointerId){
+   if(type==='pointercancel')replacePicked(boxDrag.base);
+   else if(active&&R3.mesh&&lay){refreshBox(event);if(!dialog.open)dialog.show();}
+   clearBox();return;
+  }
+  if(down?.paper&&down.id===event.pointerId){
+   const start=down;down=null;
+   if(type==='pointerup'&&active&&Math.hypot(event.clientX-start.x,event.clientY-start.y)<=5)toggleFace(start.triangle);
+  }
+ },true);
+ function drawPaper(){
+  net.querySelectorAll('polygon[data-tri]:not(.glue-tab)').forEach(face=>{
+   face.classList.toggle('split-picked',active&&model===mesh&&picked.has(Number(face.dataset.tri)));
+  });
+ }
  function draw(){
   if(overlay){R3.guides.remove(overlay);overlay.geometry.dispose();overlay.material.dispose();overlay=null;}
   if(model!==mesh)picked.clear();
+  drawPaper();
   apply.disabled=!picked.size;count.textContent='Đã chọn '+picked.size+' tam giác';
   if(!active||!picked.size||!R3.pos)return;
   const points=[];
@@ -2058,36 +2173,32 @@ function bindFaceSplit(canvas){
  }
  function stop(){
   if(!active)return;
-  active=false;down=null;picked.clear();button.setAttribute('aria-pressed','false');
+  active=false;down=null;clearBox();picked.clear();button.setAttribute('aria-pressed','false');
   if(dialog.open)dialog.close();
   draw();
  }
- R3.stopFaceSplit=stop;R3.refreshFaceSplit=draw;R3.faceSplitActive=()=>active;
+ R3.stopFaceSplit=stop;R3.refreshFaceSplit=draw;R3.refreshFaceSplitPaper=drawPaper;R3.faceSplitActive=()=>active;
  $('closeSplitObj').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>{if(!dialog.open){picked.clear();draw();}});
+ dialog.addEventListener('close',()=>{if(!dialog.open){clearBox();picked.clear();draw();}});
  button.disabled=false;
  button.onclick=()=>{
   if(active){stop();return;}
   if(componentMode)$('editComponent').click();
   setMode(null);active=true;model=mesh;button.setAttribute('aria-pressed','true');draw();dialog.show();
-  say('Nhấp từng tam giác để chọn hoặc bỏ chọn, rồi bấm Xác nhận tách.');
+  say('Nhấp hoặc Shift + kéo trong 2D hay 3D để chọn tam giác.');
  };
  canvas.addEventListener('pointerdown',event=>{
   if(active&&event.button===0)down={id:event.pointerId,x:event.clientX,y:event.clientY};
  });
  canvas.addEventListener('pointerup',event=>{
-  if(!active||!down||down.id!==event.pointerId)return;
+  if(!active||!down||down.paper||down.id!==event.pointerId)return;
   const start=down;down=null;
   if(event.button!==0||Math.hypot(event.clientX-start.x,event.clientY-start.y)>5||!R3.mesh)return;
   // Let pointerup reach the camera controls so their drag state is released.
   const rect=canvas.getBoundingClientRect();
   ray.setFromCamera({x:(event.clientX-rect.left)/rect.width*2-1,y:1-(event.clientY-rect.top)/rect.height*2},R3.cam);
   const t=ray.intersectObject(R3.mesh)[0]?.faceIndex;
-  if(t===undefined||R3.isid[t]<0)return;
-  if(model!==mesh){picked.clear();model=mesh;}
-  if(picked.has(t))picked.delete(t);else picked.add(t);
-  if(!dialog.open)dialog.show();
-  draw();
+  toggleFace(t);
  });
  canvas.addEventListener('pointercancel',()=>{down=null;});
  apply.onclick=()=>{
@@ -2431,38 +2542,39 @@ function show3d(u,isid){
 }
 
 /* ---------- selection ---------- */
-let selIsl=-1;
+let selIsl=-1,moveSelection=new Set();
 function applySel(){
- const net=$('net'),has=selIsl>=0;
+ const net=$('net'),ids=moveMode?moveSelection:new Set(selIsl>=0?[selIsl]:[]),has=ids.size>0;
  net.classList.toggle('has-sel',has);
- net.querySelectorAll('polygon,.gray-region-hit').forEach(p=>p.classList.toggle('sel',has&&+p.dataset.i===selIsl));
+ net.querySelectorAll('polygon,.gray-region-hit').forEach(p=>p.classList.toggle('sel',ids.has(+p.dataset.i)));
  if(R3.geo){
   const{isid,geo}=R3,base=vopt.objectColor?R3.objectColors:vopt.color?R3.base:R3.gray,col=geo.attributes.color.array;
   const sc=new THREE.Color().setHSL(has?hue(unf.colors[selIsl])/360:0,.95,.5),oc=new THREE.Color().setHSL(0,0,.75);
   for(let i=0;i<isid.length;i++)for(let j=0;j<3;j++){const o=i*9+j*3;
-   if(!has||(vopt.objectColor&&isid[i]===selIsl)){col[o]=base[o];col[o+1]=base[o+1];col[o+2]=base[o+2]}
-   else{const c=isid[i]===selIsl?sc:oc;col[o]=c.r;col[o+1]=c.g;col[o+2]=c.b}}
+   if(!has||(vopt.objectColor&&ids.has(isid[i]))){col[o]=base[o];col[o+1]=base[o+1];col[o+2]=base[o+2]}
+   else{const c=ids.has(isid[i])?sc:oc;col[o]=c.r;col[o+1]=c.g;col[o+2]=c.b}}
   geo.attributes.color.needsUpdate=true;
   if(R3.sel){R3.grp.remove(R3.sel);R3.sel.geometry.dispose();R3.sel=null}
   if(has){const pa=geo.attributes.position.array,sp=[];
-   for(let i=0;i<isid.length;i++){if(isid[i]!==selIsl)continue;const o=i*9;
+   for(let i=0;i<isid.length;i++){if(!ids.has(isid[i]))continue;const o=i*9;
     for(const[a,b]of[[0,1],[1,2],[2,0]])if(!hiddenLines.has(ekey(mesh.T[i][a],mesh.T[i][b])))sp.push(pa[o+a*3],pa[o+a*3+1],pa[o+a*3+2],pa[o+b*3],pa[o+b*3+1],pa[o+b*3+2])}
    const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
    R3.sel=new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0xe11d48}));R3.grp.add(R3.sel)}
  }
  updateMoveFrame();
  const info=$('selinfo'),selected=!!(has&&unf&&unf.islands[selIsl]);
- info.hidden=!selected;info.textContent=selected?`Mảnh #${selIsl+1} · ${unf.islands[selIsl].tris.length} tam giác`:'';
+ info.hidden=!selected;info.textContent=ids.size>1?`${ids.size} mảnh được chọn`:selected?`Mảnh #${selIsl+1} · ${unf.islands[selIsl].tris.length} tam giác`:'';
 }
 function select(id,scroll){
- selIsl=id===selIsl?-1:id;applySel();
+ if(moveMode)setMoveSelection(id<0||moveSelection.size===1&&moveSelection.has(id)?[]:[id]);
+ else{selIsl=id===selIsl?-1:id;applySel();}
  if(scroll&&selIsl>=0){const p=$('net').querySelector('polygon.sel');if(p)p.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
 }
-function resetCuts(){manualCuts.clear();manualJoins.clear();edgeLabels.clear();hiddenLines.clear();doubleTabs.clear();preferredTabs.clear();forcedTabOwners.clear();preferredJointMarks.clear();preferredFoldAllowances.clear();omittedGrayEdges.clear();forcedGrayEdges.clear();omittedGrayParts.clear();erasedGrayEdges.clear();erasedGrayParts.clear();grayExtendEdges.clear();removedTabs.clear();cutStack.length=0;redoStack.length=0}
+function resetCuts(){moveSelection.clear();manualCuts.clear();manualJoins.clear();edgeLabels.clear();hiddenLines.clear();doubleTabs.clear();preferredTabs.clear();forcedTabOwners.clear();preferredJointMarks.clear();preferredFoldAllowances.clear();omittedGrayEdges.clear();forcedGrayEdges.clear();omittedGrayParts.clear();erasedGrayEdges.clear();erasedGrayParts.clear();grayExtendEdges.clear();removedTabs.clear();cutStack.length=0;redoStack.length=0}
 /* Snapshots retain the actual unfolded graph and the paper positions, not just edit hints. */
 const snap=()=>({mesh,componentTransforms:new Map(componentTransforms),size:$('size').value,deleted:new Set(deletedTris),u:unf,c:new Set(manualCuts),j:new Set(manualJoins),labels:new Map(edgeLabels),hidden:new Set(hiddenLines),doubleTabs:new Set(doubleTabs),preferredTabs:new Map(preferredTabs),forcedTabOwners:new Map(forcedTabOwners),preferredJointMarks:new Map(preferredJointMarks),preferredFoldAllowances:new Map(preferredFoldAllowances),omittedGrayEdges:new Set(omittedGrayEdges),forcedGrayEdges:new Set(forcedGrayEdges),omittedGrayParts:new Map(omittedGrayParts),erasedGrayEdges:new Set(erasedGrayEdges),erasedGrayParts:new Map(erasedGrayParts),grayExtendEdges:new Map(grayExtendEdges),removedTabs:new Set(removedTabs),names:new Map(pieceNames),layout:lay&&{...lay,fin:lay.fin.slice()}});
-function restore(s){if(s.componentTransforms)componentTransforms=new Map(s.componentTransforms);if(s.mesh)mesh=s.mesh;if(s.size!==undefined)$('size').value=s.size;if($('nameDialog').open)$('nameDialog').close();deletedTris=new Set(s.deleted||[]);unf=s.u;manualCuts=new Set(s.c);manualJoins=new Set(s.j);edgeLabels=new Map(s.labels);hiddenLines=new Set(s.hidden);doubleTabs=new Set(s.doubleTabs);preferredTabs=new Map(s.preferredTabs||[]);forcedTabOwners=new Map(s.forcedTabOwners||[]);preferredJointMarks=new Map(s.preferredJointMarks||[]);preferredFoldAllowances=new Map(s.preferredFoldAllowances||[]);omittedGrayEdges=new Set(s.omittedGrayEdges||[]);forcedGrayEdges=new Set(s.forcedGrayEdges||[]);omittedGrayParts=new Map(s.omittedGrayParts||[]);erasedGrayEdges=new Set(s.erasedGrayEdges||[]);erasedGrayParts=new Map(s.erasedGrayParts||[]);grayExtendEdges=new Map(s.grayExtendEdges||[]);removedTabs=new Set(s.removedTabs||[]);pieceNames=new Map(s.names||[]);lay=s.layout&&{...s.layout,fin:s.layout.fin.slice()};selIsl=-1;keepView=true;keepLay=true;layoutAndRender()}
-const hintText=()=>triMode?'Rê chuột để highlight tam giác và tai dán liên quan; bấm để xóa.':eraseMode?'Bấm đường cạnh hoặc nếp gấp để xóa nét. Không thay đổi hình dạng mảnh.':editMode?'Đỏ = cắt, xanh lá = nối. Ưu tiên mặt trên; rê vào khe để chọn cặp cạnh. Không tự nối mảnh khác.':moveMode?'Bấm chọn mảnh, kéo để di chuyển; kéo nút tròn để xoay (Shift: 15°). Kéo nền để pan.':'Q: Normal · W: Move · E: Cut/Join · R: Xóa tris · T: Resize · F: Sắp xếp · C: Cắt chóp 3D';
+function restore(s){moveSelection.clear();if(s.componentTransforms)componentTransforms=new Map(s.componentTransforms);if(s.mesh)mesh=s.mesh;if(s.size!==undefined)$('size').value=s.size;if($('nameDialog').open)$('nameDialog').close();deletedTris=new Set(s.deleted||[]);unf=s.u;manualCuts=new Set(s.c);manualJoins=new Set(s.j);edgeLabels=new Map(s.labels);hiddenLines=new Set(s.hidden);doubleTabs=new Set(s.doubleTabs);preferredTabs=new Map(s.preferredTabs||[]);forcedTabOwners=new Map(s.forcedTabOwners||[]);preferredJointMarks=new Map(s.preferredJointMarks||[]);preferredFoldAllowances=new Map(s.preferredFoldAllowances||[]);omittedGrayEdges=new Set(s.omittedGrayEdges||[]);forcedGrayEdges=new Set(s.forcedGrayEdges||[]);omittedGrayParts=new Map(s.omittedGrayParts||[]);erasedGrayEdges=new Set(s.erasedGrayEdges||[]);erasedGrayParts=new Map(s.erasedGrayParts||[]);grayExtendEdges=new Map(s.grayExtendEdges||[]);removedTabs=new Set(s.removedTabs||[]);pieceNames=new Map(s.names||[]);lay=s.layout&&{...s.layout,fin:s.layout.fin.slice()};selIsl=-1;keepView=true;keepLay=true;layoutAndRender()}
+const hintText=()=>triMode?'Rê chuột để highlight tam giác và tai dán liên quan; bấm để xóa.':eraseMode?'Bấm đường cạnh hoặc nếp gấp để xóa nét. Không thay đổi hình dạng mảnh.':editMode?'Đỏ = cắt, xanh lá = nối. Ưu tiên mặt trên; rê vào khe để chọn cặp cạnh. Không tự nối mảnh khác.':moveMode?'Shift + kéo: chọn vùng · Ctrl/⌘ + nhấp: chọn từng mảnh · Kéo mảnh đã chọn để di chuyển cả nhóm.':'Q: Normal · W: Move · E: Cut/Join · R: Xóa tris · T: Resize · F: Sắp xếp · C: Cắt chóp 3D';
 let toastT;
 function say(m){const h=$('edhint');h.textContent=m;h.style.color='var(--acc)';clearTimeout(toastT);toastT=setTimeout(()=>{h.style.color='';h.textContent=hintText()},3500)}
 /* Only use edges that are currently joined. Never revisit the original spanning tree. */
@@ -2550,7 +2662,7 @@ function eraseEdge(k){
 }
 function changeHistory(isRedo){
  const from=isRedo?redoStack:cutStack,to=isRedo?cutStack:redoStack;
- if(!from.length||!unf||R3.tipDragging||R3.componentControls?.some(control=>control.dragging))return;
+ if(!from.length||!unf||drag||moveMarquee||R3.tipDragging||R3.componentControls?.some(control=>control.dragging))return;
  const entry=from.pop();
  if(!entry.modelSwap){to.push(snap());restore(entry);return;}
  try{
@@ -2883,13 +2995,13 @@ $('net').addEventListener('pointermove',e=>{if(e.buttons)return;if(triMode){cons
 $('net').addEventListener('pointerleave',()=>{if(triMode)setTriHover(-1);if(editMode||eraseMode)setHover(null)});
 
 /* ---------- 2D zoom / pan ---------- */
-let view=null,netDim={PW:210,H:297,x0:0,y0:0},keepView=false,panMoved=false,lay=null,keepLay=false,moveMode=false,drag=null;
+let view=null,netDim={PW:210,H:297,x0:0,y0:0},keepView=false,panMoved=false,lay=null,keepLay=false,moveMode=false,drag=null,moveMarquee=null;
 let netViewport=null;
 const vh=()=>{const b=$('net');return view.w*(b.clientHeight||1)/(b.clientWidth||1)};
 function applyView(){
  const s=$('net').firstElementChild;if(!s||!view)return;
  const b=$('net');if(b.clientWidth&&b.clientHeight)netViewport={w:b.clientWidth,h:b.clientHeight};
- s.setAttribute('viewBox',`${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${vh().toFixed(2)}`);if(!drag)updateMoveFrame();
+ s.setAttribute('viewBox',`${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${vh().toFixed(2)}`);if(!drag)updateMoveFrame();R3.refreshFaceSplitPaper?.();
 }
 function fitView(){
  const b=$('net'),a=(b.clientHeight||1)/(b.clientWidth||1);
@@ -2941,7 +3053,7 @@ function setMode(md){
  R3.stopTipCut?.();R3.stopFaceSplit?.();
  if($('resizeDialog').open)$('resizeDialog').close();
  if(!$('referenceWorkspace').hidden)closeReferenceList();
- document.body.classList.remove('rotating-piece');if(drag){drag.g.removeAttribute('transform');drag.f.removeAttribute('transform');drag=null}
+ cancelMoveGesture();moveSelection.clear();
  if(nameDrag){const d=nameDrag;d.el.setAttribute('transform',`rotate(${d.orig.angle} ${d.orig.x} ${d.orig.y})`);nameDrag=null}clearTabHover();if($('nameDialog').open)$('nameDialog').close();ptrs.clear();pd=0;panMoved=false;closeTabMenu();selIsl=-1;
  setTriHover(-1);editMode=md==='edit';moveMode=md==='move';eraseMode=md==='erase';triMode=md==='tris';
  const net=$('net');net.classList.toggle('edit',editMode);net.classList.toggle('erase',eraseMode);net.classList.toggle('move',moveMode);net.classList.toggle('tris',triMode);
@@ -2966,7 +3078,7 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();
  if(R3.tipDragging||R3.componentControls?.some(control=>control.dragging))return;
  if(Object.hasOwn(buttons,k)){
-  if(!drag&&!nameDrag&&!ptrs.size)$(buttons[k]).click();
+  if(!drag&&!moveMarquee&&!nameDrag&&!ptrs.size)$(buttons[k]).click();
   return;
  }
  if(k==='q'&&componentMode)$('editComponent').click();
@@ -2975,25 +3087,110 @@ document.addEventListener('keydown',e=>{
 });
 
 /* Selection frame and rigid paper-space rotation. UI overlay never enters the print SVG or PDF. */
+function moveSelectionGroups(svg){
+ return [...moveSelection].map(id=>svg.querySelector(`g[data-g="${id}"]`)).filter(Boolean);
+}
+function setMoveSelection(ids){
+ moveSelection=new Set(ids);
+ selIsl=[...moveSelection].at(-1)??-1;
+ applySel();
+}
 function updateMoveFrame(){
- const svg=$('net').firstElementChild;if(!svg)return;svg.querySelector('#moveFrame')?.remove();if(!moveMode||selIsl<0||!lay)return;
- const g=svg.querySelector(`g[data-g="${selIsl}"]`);if(!g)return;const b=g.getBBox(),k=view?view.w/Math.max(1,$('net').clientWidth):1,pad=5*k,h=18*k,x=b.x-pad,y=b.y-pad,w=b.width+2*pad,ht=b.height+2*pad,cx=b.x+b.width/2,cy=b.y+b.height/2;
+ const svg=$('net').firstElementChild;
+ if(!svg)return;
+ svg.querySelector('#moveFrame')?.remove();
+ if(!moveMode||!lay)return;
+ const groups=moveSelectionGroups(svg);
+ if(!groups.length)return;
+ const boxes=groups.map(group=>group.getBBox());
+ const left=Math.min(...boxes.map(b=>b.x)),top=Math.min(...boxes.map(b=>b.y)),right=Math.max(...boxes.map(b=>b.x+b.width)),bottom=Math.max(...boxes.map(b=>b.y+b.height));
+ const k=view?view.w/Math.max(1,$('net').clientWidth):1,pad=5*k,h=18*k,x=left-pad,y=top-pad,w=right-left+2*pad,ht=bottom-top+2*pad,cx=(left+right)/2,cy=(top+bottom)/2;
  svg.insertAdjacentHTML('beforeend',`<g id="moveFrame" data-cx="${cx}" data-cy="${cy}"><rect class="move-frame" x="${x}" y="${y}" width="${w}" height="${ht}"/><line class="rotate-stem" x1="${cx}" y1="${y}" x2="${cx}" y2="${y-h}"/><circle class="rotate-handle" cx="${cx}" cy="${y-h}" r="${5.5*k}"><title>Kéo để xoay · Shift: 15°</title></circle></g>`);
 }
 function paperPoint(e){const svg=$('net').firstElementChild,p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+function cancelMoveGesture(){
+ document.body.classList.remove('rotating-piece');
+ if(drag){for(const el of [...drag.groups,drag.f])el.removeAttribute('transform');drag=null;}
+ if(moveMarquee){moveMarquee.rect.remove();moveMarquee=null;}
+}
+function marqueeBounds(a,b){
+ return [Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y)];
+}
 $('net').addEventListener('pointerdown',e=>{
- if(!moveMode||e.button!==0||!lay)return;const svg=$('net').firstElementChild,rot=e.target.closest('.rotate-handle'),g=rot?svg.querySelector(`g[data-g="${selIsl}"]`):e.target.closest('g[data-g]');
- if(!g){selIsl=-1;applySel();return}e.stopPropagation();e.preventDefault();selIsl=+g.dataset.g;applySel();const f=svg.querySelector('#moveFrame'),p=paperPoint(e),cx=+f.dataset.cx,cy=+f.dataset.cy;
- drag={id:selIsl,g,f,cx,cy,rot:!!rot,p,dx:0,dy:0,a:0,sx:e.clientX,sy:e.clientY,moved:false,pointer:e.pointerId};if(rot)document.body.classList.add('rotating-piece');panMoved=true;
+ if(!moveMode||e.button!==0||!lay||drag||moveMarquee)return;
+ const svg=$('net').firstElementChild,rot=e.target.closest('.rotate-handle'),g=e.target.closest('g[data-g]');
+ const multi=e.ctrlKey||e.metaKey;
+ if(!rot&&e.shiftKey){
+  e.stopPropagation();e.preventDefault();
+  const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  rect.setAttribute('class','move-marquee');svg.append(rect);
+  moveMarquee={rect,start:paperPoint(e),sx:e.clientX,sy:e.clientY,pointer:e.pointerId,base:new Set(moveSelection),add:multi};
+  return;
+ }
+ if(!rot&&multi){
+  e.stopPropagation();e.preventDefault();
+  if(g){
+   const id=+g.dataset.g,ids=new Set(moveSelection);
+   if(ids.has(id))ids.delete(id);else ids.add(id);
+   setMoveSelection(ids);
+  }
+  return;
+ }
+ if(!rot&&!g){setMoveSelection([]);return;}
+ e.stopPropagation();e.preventDefault();
+ if(g&&!moveSelection.has(+g.dataset.g))setMoveSelection([+g.dataset.g]);
+ const groups=moveSelectionGroups(svg),f=svg.querySelector('#moveFrame');
+ if(!f||!groups.length)return;
+ drag={ids:new Set(moveSelection),groups,f,cx:+f.dataset.cx,cy:+f.dataset.cy,rot:!!rot,p:paperPoint(e),dx:0,dy:0,a:0,sx:e.clientX,sy:e.clientY,moved:false,pointer:e.pointerId};
+ if(rot)document.body.classList.add('rotating-piece');
+ panMoved=true;
 },true);
 window.addEventListener('pointermove',e=>{
- if(!drag||e.pointerId!==drag.pointer||!view)return;const d=drag;if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;d.moved=panMoved=true;const p=paperPoint(e);let tr;
- if(d.rot){d.a=Math.atan2(p.y-d.cy,p.x-d.cx)-Math.atan2(d.p.y-d.cy,d.p.x-d.cx);if(e.shiftKey)d.a=Math.round(d.a/(Math.PI/12))*Math.PI/12;tr=`rotate(${d.a*180/Math.PI} ${d.cx} ${d.cy})`}
- else{d.dx=p.x-d.p.x;d.dy=p.y-d.p.y;tr=`translate(${d.dx} ${d.dy})`}
- d.g.setAttribute('transform',tr);d.f.setAttribute('transform',tr);
+ if(moveMarquee?.pointer===e.pointerId){
+  const {start,rect}=moveMarquee,[left,top,right,bottom]=marqueeBounds(start,paperPoint(e));
+  for(const [key,value] of Object.entries({x:left,y:top,width:right-left,height:bottom-top}))rect.setAttribute(key,String(value));
+  updateMoveMarquee(moveMarquee,e);
+  return;
+ }
+ if(!drag||e.pointerId!==drag.pointer||!view)return;
+ const d=drag;
+ if(!d.moved&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<3)return;
+ d.moved=panMoved=true;
+ const p=paperPoint(e);
+ let transform;
+ if(d.rot){
+  d.a=Math.atan2(p.y-d.cy,p.x-d.cx)-Math.atan2(d.p.y-d.cy,d.p.x-d.cx);
+  if(e.shiftKey)d.a=Math.round(d.a/(Math.PI/12))*Math.PI/12;
+  transform=`rotate(${d.a*180/Math.PI} ${d.cx} ${d.cy})`;
+ }else{
+  d.dx=p.x-d.p.x;d.dy=p.y-d.p.y;
+  transform=`translate(${d.dx} ${d.dy})`;
+ }
+ for(const el of [...d.groups,d.f])el.setAttribute('transform',transform);
 });
-function dragEnd(e){if(!drag||e.pointerId!==drag.pointer)return;const d=drag;drag=null;document.body.classList.remove('rotating-piece');d.g.removeAttribute('transform');d.f.removeAttribute('transform');if(!d.moved||!lay||e.type==='pointercancel')return;
- const before=snap(),c=Math.cos(d.a),s=Math.sin(d.a);lay.fin.forEach((q,i)=>{if(lay.isid[i]===d.id)lay.fin[i]=q.map(([x,y])=>d.rot?[d.cx+(x-d.cx)*c-(y-d.cy)*s,d.cy+(x-d.cx)*s+(y-d.cy)*c]:[x+d.dx,y+d.dy])});
+function updateMoveMarquee(box,event){
+ const valid=lay&&event.type!=='pointercancel'&&Math.abs(event.clientX-box.sx)>=3&&Math.abs(event.clientY-box.sy)>=3;
+ const ids=valid&&!box.add?new Set():new Set(box.base);
+ if(valid){
+  const [left,top,right,bottom]=marqueeBounds(box.start,paperPoint(event));
+  const region=[[left,top],[right,top],[right,bottom],[left,bottom]];
+  unf.islands.forEach(({tris},id)=>{if(tris.some(t=>polygonOverlap(region,lay.fin[t])))ids.add(id);});
+  for(const tab of renderedTabs.values())if(tab.parts.some(part=>polygonOverlap(region,part)))ids.add(tab.id);
+ }
+ if(ids.size!==moveSelection.size||[...ids].some(id=>!moveSelection.has(id)))setMoveSelection(ids);
+}
+function dragEnd(e){
+ if(moveMarquee?.pointer===e.pointerId){
+  const box=moveMarquee;moveMarquee=null;box.rect.remove();
+  updateMoveMarquee(box,e);return;
+ }
+ if(!drag||e.pointerId!==drag.pointer)return;
+ const d=drag;cancelMoveGesture();
+ if(!d.moved||!lay||e.type==='pointercancel')return;
+ const before=snap(),c=Math.cos(d.a),s=Math.sin(d.a);
+ lay.fin.forEach((q,i)=>{
+  if(d.ids.has(lay.isid[i]))lay.fin[i]=q.map(([x,y])=>d.rot?[d.cx+(x-d.cx)*c-(y-d.cy)*s,d.cy+(x-d.cx)*s+(y-d.cy)*c]:[x+d.dx,y+d.dy]);
+ });
  cutStack.push(before);redoStack.length=0;keepLay=true;keepView=true;layoutAndRender(true);
 }
 window.addEventListener('pointerup',dragEnd);window.addEventListener('pointercancel',dragEnd);
