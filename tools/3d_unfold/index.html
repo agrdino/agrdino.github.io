@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3D UnFold V107</title>
+<title>3D UnFold V127</title>
 <style>
 :root{--bg:#f4f3ee;--panel:#fff;--ink:#1d1d1b;--mut:#6b6a64;--line:#d6d3c8;--acc:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--panel:#1e1e1c;--ink:#ecebe6;--mut:#9b9a93;--line:#3a3935;--acc:#fb923c;color-scheme:dark}}
@@ -68,7 +68,7 @@ button:disabled{opacity:.4;cursor:default}
 #net .gray-omission-marker:hover{stroke:var(--acc);stroke-width:1.4;vector-effect:non-scaling-stroke;cursor:context-menu}
 #grayOmissionLegend{font-size:11px}
 #regenGrayRegions{font-size:11px;padding:4px 6px}
-#net .gray-region-hit[data-gray-part]:hover{stroke:var(--acc);stroke-width:1.4;vector-effect:non-scaling-stroke}
+#net .gray-region-hit[data-gray-part]:hover{fill:var(--acc);fill-opacity:.24;stroke:var(--acc);stroke-width:1.4;vector-effect:non-scaling-stroke}
 #net.edit .hit{pointer-events:stroke;cursor:crosshair}
 #net.edit .hit:hover{stroke-opacity:.65}
 #net .hit.hov{stroke-opacity:.8}
@@ -320,12 +320,35 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
  .workspace-main .workspace-footer{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
 }
 .view2-field input[type=range],#settingsDialog input[type=range],#nameDialog input[type=range]{width:100%;min-width:0;padding:0;margin:2px 0;accent-color:var(--acc);cursor:pointer}.size-slider-value{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--mut);text-align:right}.view2-field input[type=range]:disabled{opacity:.45;cursor:default}
+.workspace-head > .head-model{flex:1 1 160px;min-width:0}
+.workspace-head #modelname{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workspace-head .stats-row{box-sizing:border-box;height:100px;flex-wrap:nowrap}
+.workspace-head .stats-row #stats{align-self:stretch;overflow:auto;overflow-wrap:anywhere}
+.workspace-head .stats-row .legend{max-width:55%;max-height:100%;overflow:auto}
+.workspace-head #pdfResult{box-sizing:border-box;height:28px;overflow:auto}
+.workspace-head #pdfResult[hidden]{display:block;visibility:hidden}
+@media(max-width:760px){
+ .workspace-head > .head-model{flex-basis:100%}
+ .workspace-head .stats-row{height:150px;display:grid;grid-template-rows:minmax(0,1fr) auto}
+ .workspace-head .stats-row .legend{max-width:none;max-height:58px}
+}
+#net.edit-tab .glue-tab{cursor:pointer}
+#net .tab-edit-preview{fill:#2563eb;fill-opacity:.18;stroke:#2563eb;stroke-width:1.5;vector-effect:non-scaling-stroke;pointer-events:none}
+#net .tab-edit-handle{fill:white;stroke:#2563eb;stroke-width:2;vector-effect:non-scaling-stroke;cursor:grab;touch-action:none}
+#settingsDialog{position:fixed;inset:0;margin:auto;z-index:50;width:min(470px,calc(100vw - 16px));height:min(460px,calc(100dvh - 16px));max-height:calc(100dvh - 16px)}
+#settingsDialog .settings-range{display:grid;grid-template-columns:minmax(0,1fr) 82px;align-items:end;gap:8px}
+#settingsDialog .settings-range output{display:none}
+#settingsDialog .settings-range input[type=number]{width:100%;min-width:0}
+#orbitPivotMarker{position:absolute;z-index:3;width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#f97316;box-shadow:0 0 0 1px #7c2d12;transform:translate(-50%,-50%);pointer-events:none}
+#settingsDialog .dialog-head{cursor:grab;touch-action:none;user-select:none}
+.settings-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+.settings-tabs [aria-selected="true"]{border-color:var(--acc);color:var(--acc)}
 </style></head><body>
-<div id="tabMenu" role="menu" aria-label="Tùy chọn cạnh ghép" hidden><button id="toggleGrayEdge" type="button" role="menuitem" hidden>Bỏ toàn bộ vùng xám của cạnh</button><button id="omitGrayPart" type="button" role="menuitem" hidden>Bỏ đoạn xám này</button><button id="restoreGrayPart" type="button" role="menuitem" hidden>Thêm lại đoạn xám này</button><button id="restoreGrayParts" type="button" role="menuitem" hidden>Thêm lại các đoạn đã bỏ</button><button id="toggleGrayExtend" type="button" role="menuitem" hidden>Kéo vùng xám đến hết mép</button><button id="eraseGrayPart" type="button" role="menuitem" hidden>Xóa vĩnh viễn đoạn này</button><button id="eraseGrayEdge" type="button" role="menuitem" hidden>Xóa vĩnh viễn vùng xám của cạnh</button><button id="moveFoldAllowance" type="button" role="menuitem" hidden>Đổi vùng xám sang tam giác đối diện</button><button id="movePaperJointMark" type="button" role="menuitem" hidden>Đổi vùng xám sang cạnh đối diện</button><button id="addOtherTab" type="button" role="menuitem">Thêm tai dán ở cạnh đối diện</button><button id="moveOtherTab" type="button" role="menuitem" hidden>Chuyển tai dán sang cạnh đối diện</button><button id="restoreThisTab" type="button" role="menuitem" hidden>Thêm tai dán ở cạnh này</button><button id="removeThisTab" type="button" role="menuitem" hidden>Xóa tai dán này</button><button id="removeOtherTab" type="button" role="menuitem" hidden>Xóa tai dán ở cạnh đối diện</button><button id="removeBothTabs" type="button" role="menuitem" hidden>Xóa cả hai tai dán</button><button id="setPieceName" type="button" role="menuitem" hidden>Đặt tên mảnh</button><button id="deletePieceName" type="button" role="menuitem" hidden>Xóa tên mảnh</button></div>
+<div id="tabMenu" role="menu" aria-label="Tùy chọn cạnh ghép" hidden><button id="toggleGrayEdge" type="button" role="menuitem" hidden>Bỏ toàn bộ vùng xám của cạnh</button><button id="omitGrayPart" type="button" role="menuitem" hidden>Bỏ đoạn xám này</button><button id="restoreGrayPart" type="button" role="menuitem" hidden>Thêm lại đoạn xám này</button><button id="restoreGrayParts" type="button" role="menuitem" hidden>Thêm lại các đoạn đã bỏ</button><button id="toggleGrayExtend" type="button" role="menuitem" hidden>Kéo vùng xám đến hết mép</button><button id="shortenGrayExtend" type="button" role="menuitem" hidden>Thu đầu này về một cạnh</button><button id="eraseGrayPart" type="button" role="menuitem" hidden>Xóa vĩnh viễn đoạn này</button><button id="eraseGrayEdge" type="button" role="menuitem" hidden>Xóa vĩnh viễn vùng xám của cạnh</button><button id="moveFoldAllowance" type="button" role="menuitem" hidden>Đổi vùng xám sang tam giác đối diện</button><button id="toggleJointGrayInside" type="button" role="menuitem" hidden></button><button id="movePaperJointMark" type="button" role="menuitem" hidden>Đổi vùng xám sang cạnh đối diện</button><button id="addOtherTab" type="button" role="menuitem">Thêm tai dán ở cạnh đối diện</button><button id="applyOtherTabShape" type="button" role="menuitem" hidden>Áp dụng hình dạng sang cạnh đối diện</button><button id="moveOtherTab" type="button" role="menuitem" hidden>Chuyển tai dán sang cạnh đối diện</button><button id="restoreThisTab" type="button" role="menuitem" hidden>Thêm tai dán ở cạnh này</button><button id="removeThisTab" type="button" role="menuitem" hidden>Xóa tai dán này</button><button id="removeOtherTab" type="button" role="menuitem" hidden>Xóa tai dán ở cạnh đối diện</button><button id="removeBothTabs" type="button" role="menuitem" hidden>Xóa cả hai tai dán</button><button id="setPieceName" type="button" role="menuitem" hidden>Đặt tên mảnh</button><button id="deletePieceName" type="button" role="menuitem" hidden>Xóa tên mảnh</button></div>
 <dialog id="splitObjDialog" aria-labelledby="splitObjTitle"><div class="dialog-head"><h2 id="splitObjTitle">Tách thành OBJ nhỏ</h2><button id="closeSplitObj" class="alt" type="button" aria-label="Đóng">✕</button></div><p id="splitObjCount" class="mut" role="status">Đã chọn 0 tam giác</p><div class="btns"><button id="applySplitObj" type="button" disabled>Xác nhận tách</button></div></dialog><dialog id="tipDepthDialog"><form method="dialog" id="tipDepthForm"><div class="dialog-head"><h2>Độ sâu cắt chóp</h2><button class="alt" type="button" id="cancelTipDepth" aria-label="Đóng">✕</button></div><label>Độ sâu (mm) <input id="tipDepth" type="number" min="0" step="any" required></label><div class="btns"><button id="confirmTipDepth" type="submit">Xác nhận cắt</button></div></form></dialog><dialog id="nameDialog"><div class="dialog-head"><h2>Text settings – Tên mảnh</h2><button id="cancelName" class="alt" type="button" title="Đóng">✕</button></div><div class="grid"><label class="full">Tên mảnh<input id="nameText" type="text" maxlength="120" autocomplete="off"></label><label>Cỡ chữ (mm)<input type="range" id="nameSize" min="0.5" max="30" step="0.5" value="4"><output class="size-slider-value" id="nameSizeValue" for="nameSize">4 mm</output></label><label>Màu chữ<input id="nameColor" type="color" value="#333333"></label><label>Góc xoay (°)<input id="nameAngle" type="number" step="1" value="0"></label><label class="chk"><input id="nameBold" type="checkbox"> In đậm</label></div><p class="mut">Chỉ kéo tên đang chỉnh khi popup này mở. Tên tự nằm trong khổ giấy.</p><div class="btns"><button id="applyName" type="button">Áp dụng</button><button id="moveName" class="alt" type="button">Áp dụng, giữ popup</button></div></dialog>
 <div class="app">
 <header class="card workspace-head">
- <div><h1>OBJ Unfolder</h1><div id="modelname" class="mut">Torus (576 tam giác)</div></div>
+ <div class="head-model"><h1>OBJ Unfolder</h1><div id="modelname" class="mut">Torus (576 tam giác)</div></div>
  <div class="head-tools"><button class="icon-btn alt" id="openProject" type="button" title="Reopen project (Ctrl/⌘+O)" aria-keyshortcuts="Control+O Meta+O" aria-label="Reopen project (Ctrl/⌘+O)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v2M3 7v13h16l3-10H7L3 20"/></svg></button><button class="icon-btn alt" id="saveProject" type="button" title="Save project (Ctrl/⌘+S)" aria-keyshortcuts="Control+S Meta+S" aria-label="Save project (Ctrl/⌘+S)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2ZM7 3v6h10V3M7 21v-8h10v8"/></svg></button><button class="icon-btn alt" id="saveAsProject" type="button" title="Save As (Ctrl/⌘+Shift+S)" aria-keyshortcuts="Control+Shift+S Meta+Shift+S" aria-label="Save As"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 10V6l-4-3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7M7 3v6h8V3M7 21v-8h5m1 6 6-6 3 3-6 6h-3z"/></svg></button><input type="file" id="projectFile" accept=".unfold,.json" hidden><button class="icon-btn alt" id="importBtn" type="button" title="Import model / texture (Ctrl/⌘+I)" aria-keyshortcuts="Control+I Meta+I" aria-label="Import model / texture" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button><button class="icon-btn alt" id="settingsBtn" type="button" title="Settings – Cài đặt (Ctrl/⌘+,)" aria-keyshortcuts="Control+, Meta+," aria-label="Settings – Cài đặt" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--panel)"/><circle cx="15" cy="17" r="3" fill="var(--panel)"/></svg></button> <div class="btns"><button class="icon-btn alt" id="assemblyBtn" type="button" title="Hướng dẫn ráp – Assembly animation (Ctrl/⌘+A)" aria-keyshortcuts="Control+A Meta+A" aria-label="Hướng dẫn ráp" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l8-4 8 4-8 4zM3 7v9l8 4v-9M19 7v5"/><path d="m15 13 7 4-7 4z"/></svg></button><button class="icon-btn alt" id="printCheck" type="button" title="Print Preview – Kiểm tra trước khi in (Ctrl/⌘+P)" aria-keyshortcuts="Control+P Meta+P" aria-label="Print Preview" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM17 11h2"/></svg></button><button class="icon-btn alt" id="exp" type="button" title="Xuất PDF (Ctrl/⌘+E)" aria-keyshortcuts="Control+E Meta+E" aria-label="Xuất PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 15v5h16v-5"/></svg></button></div>
 </div>
  <div class="stats-row"><div id="stats" class="mut" role="status" aria-live="polite"></div> <div class="legend">
@@ -346,16 +369,26 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
  <div class="btns"><button class="icon-btn alt" id="loadSample" type="button" title="Nhập mô hình mẫu" aria-label="Nhập mô hình mẫu" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button></div>
  <div id="importStatus" class="mut" role="status"></div>
 </dialog>
+<dialog id="tabSetbackDialog" aria-labelledby="tabSetbackTitle">
+ <form id="tabSetbackForm">
+  <div class="dialog-head"><h2 id="tabSetbackTitle">Khoảng lùi đỉnh tai dán</h2><button class="alt" id="closeTabSetback" type="button" aria-label="Đóng">✕</button></div>
+  <label>Khoảng lùi (mm)<input id="tabCornerSetback" type="number" min="0" step="any" required autofocus></label>
+  <p class="mut" role="status" id="tabSetbackError"></p>
+  <button type="submit">Áp dụng</button>
+ </form>
+</dialog>
 <dialog id="settingsDialog" aria-labelledby="settingsTitle"><div class="dialog-head"><h2 id="settingsTitle">Settings</h2><button class="icon-btn alt" id="closeSettings" type="button" title="Đóng" aria-label="Đóng" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+<div class="settings-tabs" role="tablist" aria-label="Nhóm cài đặt"><button type="button" class="alt" id="settings-tab-page" role="tab" aria-controls="settings-page" aria-selected="true" tabindex="0">Page</button><button type="button" class="alt" id="settings-tab-seams" role="tab" aria-controls="settings-seams" aria-selected="false" tabindex="-1">Cạnh ghép</button><button type="button" class="alt" id="settings-tab-tabs" role="tab" aria-controls="settings-tabs" aria-selected="false" tabindex="-1">Tai dán</button><button type="button" class="alt" id="settings-tab-keys" role="tab" aria-controls="settings-keys" aria-selected="false" tabindex="-1">Phím tắt</button></div>
+<section role="tabpanel" id="settings-page" aria-labelledby="settings-tab-page">
   <div class="grid">
   <label>Kích thước lớn nhất (mm)<input type="number" id="size" value="50" min="1"></label>
   <label>Chiến lược<select id="strat"><option value="flat">Liền khối · ưu tiên cạnh phẳng</option><option value="long">Liền khối · ưu tiên cạnh dài</option></select></label>
   <label class="full">Khổ giấy<select id="paper"><option value="a4">A4 dọc (210×297)</option><option value="a4l">A4 ngang (297×210)</option><option value="a3">A3 dọc (297×420)</option><option value="a3l">A3 ngang (420×297)</option><option value="c">Tùy chỉnh</option></select></label>
   <label>Khổ giấy rộng (mm)<input type="number" id="pw" value="210" min="30"></label>
   <label>Khổ giấy cao (mm)<input type="number" id="ph" value="297" min="30"></label>
-  <label class="chk full"><input type="checkbox" id="lbl" checked> Hiện số ghép cạnh</label>
-  <label>Vị trí số<select id="labelSide"><option value="inside" selected>Trong mảnh</option><option value="outside">Ngoài mảnh</option></select></label>
-  <label>Màu số ghép cạnh<input type="color" id="labelColor" value="#7c2d12"></label>
+
+
+
   <div>
    <label>Màu nền 3D<input type="color" id="viewBg" value="#e5e4df"></label>
    <button type="button" class="alt" id="viewBgReset" title="Dùng màu nền theo giao diện">Nền mặc định</button>
@@ -364,8 +397,15 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
 
  <p class="mut">Ô kích thước hỗ trợ + − * / và dấu ngoặc, ví dụ 100*1.5. Enter hoặc rời ô để áp dụng.</p><p class="mut" id="sizeMathError" role="status" style="color:#dc2626"></p>
  <p class="mut">Cài đặt được áp dụng trực tiếp. Đổi chiến lược sẽ trải lại mô hình và xóa lịch sử cắt/nối.</p>
- <details><summary>Phím tắt</summary><p class="mut">Dùng Ctrl trên Windows hoặc ⌘ trên macOS.</p><ul><li>Open <kbd>Ctrl/⌘+O</kbd></li><li>Save <kbd>Ctrl/⌘+S</kbd></li><li>Save As <kbd>Ctrl/⌘+Shift+S</kbd></li><li>Import <kbd>Ctrl/⌘+I</kbd></li><li>Xuất PDF <kbd>Ctrl/⌘+E</kbd></li><li>Print Preview <kbd>Ctrl/⌘+P</kbd></li><li>Settings <kbd>Ctrl/⌘+,</kbd></li><li>Cắt chóp 3D <kbd>C</kbd></li><li>Tách tam giác thành OBJ nhỏ <kbd>S</kbd></li><li>Chỉnh từng phần OBJ <kbd>G</kbd></li><li>Danh sách OBJ tham chiếu <kbd>O</kbd></li><li>Xóa nét cạnh hoặc nếp gấp <kbd>X</kbd></li><li>Mở Animation <kbd>Ctrl/⌘+A</kbd></li><li>Xuất video trong Animation <kbd>Ctrl/⌘+Shift+V</kbd></li></ul></details>
  <section class="unfold-danger" aria-labelledby="unfoldDangerTitle"><div><h3 id="unfoldDangerTitle">Unfold lại mô hình</h3><p class="mut">Đặt lại bản trải và các chỉnh sửa hiện tại. Chỉ thực hiện khi bạn muốn bắt đầu lại.</p></div><button class="icon-btn alt" id="go" type="button" aria-haspopup="dialog" title="Unfold lại" aria-label="Unfold lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6.1 7a7 7 0 0 1 11.8-1L20 12M4 12l2.1 6A7 7 0 0 0 18 17"/></svg></button></section>
+</section>
+<section role="tabpanel" id="settings-seams" aria-labelledby="settings-tab-seams" hidden><div class="grid">  <label class="chk full"><input type="checkbox" id="lbl" checked> Hiện số ghép cạnh</label>
+  <label>Vị trí số<select id="labelSide"><option value="inside" selected>Trong mảnh</option><option value="outside">Ngoài mảnh</option></select></label>
+  <label>Màu số ghép cạnh<input type="color" id="labelColor" value="#7c2d12"></label></div></section>
+<section role="tabpanel" id="settings-tabs" aria-labelledby="settings-tab-tabs" hidden><div class="grid">   <label class="view2-field" title="Góc giữa cạnh bên và cạnh gập của tai dán">Góc hình thang<input type="range" id="tabAngle" min="20" max="89" step="any" value="55.00797980144134"><output class="size-slider-value" id="tabAngleValue" for="tabAngle">55°</output></label>
+   <label class="view2-field" title="Chiều cao tối đa; tự tận dụng khoảng trống khi không đủ chỗ cho hình thang">Chiều cao (mm)<input type="range" id="tabHeight" min="0.5" max="30" step="0.5" value="5"><output class="size-slider-value" id="tabHeightValue" for="tabHeight">5 mm</output></label>
+   <label class="view2-field" title="Khoảng cách từ mỗi đầu cạnh tới chân tai dán">Khoảng lùi mỗi đầu (mm)<input type="range" id="tabSetback" min="0" max="30" step="0.1" value="0"><output class="size-slider-value" id="tabSetbackValue" for="tabSetback">0 mm</output></label></div></section>
+<section role="tabpanel" id="settings-keys" aria-labelledby="settings-tab-keys" hidden><p class="mut">Dùng Ctrl trên Windows hoặc ⌘ trên macOS.</p><ul><li>Open <kbd>Ctrl/⌘+O</kbd></li><li>Save <kbd>Ctrl/⌘+S</kbd></li><li>Save As <kbd>Ctrl/⌘+Shift+S</kbd></li><li>Import <kbd>Ctrl/⌘+I</kbd></li><li>Xuất PDF <kbd>Ctrl/⌘+E</kbd></li><li>Print Preview <kbd>Ctrl/⌘+P</kbd></li><li>Settings <kbd>Ctrl/⌘+,</kbd></li><li>Cắt chóp 3D <kbd>C</kbd></li><li>Tách tam giác thành OBJ nhỏ <kbd>S</kbd></li><li>Chỉnh từng phần OBJ <kbd>G</kbd></li><li>Danh sách OBJ tham chiếu <kbd>O</kbd></li><li>Xóa nét cạnh hoặc nếp gấp <kbd>X</kbd></li><li>Mở Animation <kbd>Ctrl/⌘+A</kbd></li><li>Xuất video trong Animation <kbd>Ctrl/⌘+Shift+V</kbd></li></ul></section>
 </dialog>
 <dialog id="unfoldConfirmDialog" aria-labelledby="unfoldConfirmTitle" aria-describedby="unfoldConfirmMessage">
  <div class="dialog-head"><h2 id="unfoldConfirmTitle">Xác nhận Unfold</h2><button class="icon-btn alt" id="unfoldConfirmClose" type="button" aria-label="Đóng" title="Đóng">✕</button></div>
@@ -387,13 +427,13 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
 <dialog id="assemblyDialog" aria-labelledby="assemblyTitle"><div class="dialog-head"><h2 id="assemblyTitle">Hướng dẫn ráp</h2><button class="icon-btn alt" id="assemblyClose" type="button" aria-label="Đóng" title="Đóng">✕</button></div>
 <div class="assembly-layout"><section><div class="assembly-stage"><b id="assemblyStep"></b><button class="icon-btn alt" id="assemblyFit" title="Reset góc nhìn" aria-label="Reset góc nhìn">↻</button></div><canvas id="assemblyCanvas" aria-label="Animation gấp và ráp mô hình 3D"></canvas><div class="assembly-controls"><button class="icon-btn alt" id="assemblyRestart" title="Về đầu" aria-label="Về đầu">⏮</button><button class="icon-btn alt" id="assemblyPrev" title="Bước trước" aria-label="Bước trước">◀</button><button class="icon-btn alt" id="assemblyPlay" title="Phát" aria-label="Phát">▶</button><button class="icon-btn alt" id="assemblyNext" title="Bước sau" aria-label="Bước sau">▶|</button><input type="range" id="assemblyRange" min="1" max="1" value="1" aria-label="Chọn bước"><label>Tốc độ <select id="assemblySpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label class="view-toggle"><input type="checkbox" id="assemblyHighlightCurrent" checked><span>Tô nổi mảnh hiện tại</span></label><button id="assemblyExport" type="button" class="alt" aria-keyshortcuts="Control+Shift+V Meta+Shift+V" title="Xuất video 4 góc (Ctrl/⌘+Shift+V)">Xuất video 4 góc</button><span id="assemblyExportStatus" class="mut" role="status"></span></div><div class="assembly-stage"><span id="assemblyPhase" class="mut" role="status"></span><input type="range" id="assemblyProgress" min="0" max="1" step="0.005" value="0" aria-label="Tiến trình bước hiện tại"></div><p class="mut assembly-hint">Chuột trái: xoay · Cuộn: zoom · Chuột phải/giữa: pan · Chạm hai ngón: zoom/pan. Ưu tiên đường ráp không xuyên qua phần đã ráp. Nếu không tìm thấy đường thẳng phù hợp, hiển thị vị trí trước/sau bằng chuyển mờ; cần kiểm tra cách ráp thực tế.</p></section><aside class="assembly-side"><h3>Mảnh trên bản trải 2D</h3><output id="assemblyPaperSize" class="mut"></output><div id="assemblyPaper"></div><h3>Các số ghép ở bước này <span style="color:#16a34a">●</span></h3><div id="assemblySeams"></div><p class="mut">Cạnh xanh = cạnh cần ghép. Các mảnh đã ráp giữ nguyên vị trí; các mảnh chưa tới lượt được ẩn.</p></aside></div><button type="button" id="assemblyResizeGrip" title="Kéo để đổi kích thước cửa sổ (hoặc dùng phím mũi tên)" aria-label="Đổi kích thước cửa sổ animation"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 16 16 4M9 16l7-7m-2 7 2-2"/></svg></button></dialog>
 <main class="card workspace-main">
- <div class="btns workspace-tools" role="toolbar" aria-label="Công cụ chỉnh sửa và góc nhìn"><button class="icon-btn alt" id="edt" type="button" title="Chế độ sửa (E)" aria-label="Chế độ sửa" aria-keyshortcuts="E" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.1 8.1 11.9 11.9M8.1 15.9 20 4M13 11l2 2"/></svg></button><button class="icon-btn alt" id="erase" type="button" title="Xóa đường cạnh / nếp gấp (X)" aria-keyshortcuts="X" aria-label="Xóa đường cạnh / nếp gấp" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button><button class="icon-btn alt" id="delTri" type="button" title="Xóa tam giác (R)" aria-label="Xóa tam giác" aria-keyshortcuts="R" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20Z M9 10l6 6m0-6-6 6"/></svg></button><button class="icon-btn alt" id="mov" type="button" title="Di chuyển mảnh (W)" aria-label="Di chuyển mảnh" aria-keyshortcuts="W" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg></button><button id="cutTip" class="icon-btn alt" type="button" aria-pressed="false" aria-label="Cắt chóp 3D" aria-keyshortcuts="C" title="Cắt chóp 3D (C)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10 2.5 20h19L17 10H7Z M7 10l1.5-3 M17 10l-1.5-3 M10 4l2-3 2 3"/></svg></button><button class="icon-btn alt" id="splitObj" type="button" aria-pressed="false" aria-label="Tách tam giác thành OBJ nhỏ" title="Tách tam giác thành OBJ nhỏ (S)" aria-keyshortcuts="S" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 5-10 5 10H3ZM13 13l4-8 4 8h-8Z"/></svg></button><button class="icon-btn alt" type="button" id="addReference" aria-pressed="false" aria-label="OBJ tham chiếu" title="Danh sách OBJ tham chiếu (O)" aria-keyshortcuts="O"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 7-4 7 4-7 4-7-4Zm0 0v9l7 4 7-4v-2m-7-3v9m10-13v6m-3-3h6"/></svg></button><button type="button" class="icon-btn alt" id="editComponent" aria-pressed="false" aria-label="Chỉnh từng phần OBJ" title="Chỉnh từng phần OBJ (G) · Hiện trục di chuyển và vòng xoay X/Y/Z" aria-keyshortcuts="G"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6 8 3l6 3-6 3-6-3Zm0 0v7l6 3 2-1m-2-6v7m6-10v3m3 2v11m-5.5-5.5h11m-7.5-3.5 2-2 2 2m-4 7 2 2 2-2m-5.5-5.5-2 2 2 2m7-4 2 2-2 2"/></svg></button><button class="icon-btn alt" id="resizeBtn" type="button" title="Resize – Kích thước object (T)" aria-label="Resize" aria-keyshortcuts="T" aria-haspopup="dialog" aria-controls="resizeDialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="10" height="10" rx="1"/><path d="M10 4h10v10M20 4l-9 9M14 4h6v6"/></svg></button><button class="icon-btn alt" id="arr" type="button" title="Tự sắp xếp mảnh (F)" aria-label="Tự sắp xếp mảnh" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button><button class="icon-btn alt" id="zfit" type="button" title="Vừa khung" aria-label="Vừa khung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button></div>
+ <div class="btns workspace-tools" role="toolbar" aria-label="Công cụ chỉnh sửa và góc nhìn"><button class="icon-btn alt" id="edt" type="button" title="Chế độ sửa (E)" aria-label="Chế độ sửa" aria-keyshortcuts="E" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="m8.1 8.1 11.9 11.9M8.1 15.9 20 4M13 11l2 2"/></svg></button><button class="icon-btn alt" id="erase" type="button" title="Xóa đường cạnh / nếp gấp (X)" aria-keyshortcuts="X" aria-label="Xóa đường cạnh / nếp gấp" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg></button><button class="icon-btn alt" id="delTri" type="button" title="Xóa tam giác (R)" aria-label="Xóa tam giác" aria-keyshortcuts="R" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20Z M9 10l6 6m0-6-6 6"/></svg></button><button class="icon-btn alt" id="mov" type="button" title="Di chuyển mảnh (W)" aria-label="Di chuyển mảnh" aria-keyshortcuts="W" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg></button><button id="cutTip" class="icon-btn alt" type="button" aria-pressed="false" aria-label="Cắt chóp 3D" aria-keyshortcuts="C" title="Cắt chóp 3D (C)" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10 2.5 20h19L17 10H7Z M7 10l1.5-3 M17 10l-1.5-3 M10 4l2-3 2 3"/></svg></button><button class="icon-btn alt" id="splitObj" type="button" aria-pressed="false" aria-label="Tách tam giác thành OBJ nhỏ" title="Tách tam giác thành OBJ nhỏ (S)" aria-keyshortcuts="S" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="m3 19 5-10 5 10H3ZM13 13l4-8 4 8h-8Z"/></svg></button><button class="icon-btn alt" type="button" id="addReference" aria-pressed="false" aria-label="OBJ tham chiếu" title="Danh sách OBJ tham chiếu (O)" aria-keyshortcuts="O"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 7 7-4 7 4-7 4-7-4Zm0 0v9l7 4 7-4v-2m-7-3v9m10-13v6m-3-3h6"/></svg></button><button type="button" class="icon-btn alt" id="editComponent" aria-pressed="false" aria-label="Chỉnh từng phần OBJ" title="Chỉnh từng phần OBJ (G) · Hiện trục di chuyển và vòng xoay X/Y/Z" aria-keyshortcuts="G"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6 8 3l6 3-6 3-6-3Zm0 0v7l6 3 2-1m-2-6v7m6-10v3m3 2v11m-5.5-5.5h11m-7.5-3.5 2-2 2 2m-4 7 2 2 2-2m-5.5-5.5-2 2 2 2m7-4 2 2-2 2"/></svg></button><button class="icon-btn alt" id="resizeBtn" type="button" title="Resize – Kích thước object (T)" aria-label="Resize" aria-keyshortcuts="T" aria-haspopup="dialog" aria-controls="resizeDialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="10" height="10" rx="1"/><path d="M10 4h10v10M20 4l-9 9M14 4h6v6"/></svg></button><button id="editTab" class="icon-btn alt" type="button" title="Chỉnh tai dán" aria-label="Chỉnh tai dán" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"><path d="M3 18h18L17 7H7L3 18Z"/><circle cx="7" cy="7" r="2" fill="var(--panel)"/><circle cx="17" cy="7" r="2" fill="var(--panel)"/></svg></button><button class="icon-btn alt" id="arr" type="button" title="Tự sắp xếp mảnh (F)" aria-label="Tự sắp xếp mảnh" aria-keyshortcuts="F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button><button class="icon-btn alt" id="zfit" type="button" title="Vừa khung" aria-label="Vừa khung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></button></div>
  <div class="split"><section class="p2" aria-label="Bản trải 2D">
 
  <div class="view2-layout"><aside class="view2-options" aria-label="Cài đặt bản trải 2D"><b>2D Settings</b>
   <section class="view2-group" aria-label="Tai dán">
    <label class="view-toggle" title="Tai dán tự thích ứng; nhấp chuột phải để chuyển, thêm hoặc xóa tai"><input type="checkbox" id="tabsEnabled" checked><span>Tai dán</span></label>
-   <label class="view2-field" title="Chiều cao tối đa; tự tận dụng khoảng trống khi không đủ chỗ cho hình thang">Chiều cao (mm)<input type="range" id="tabHeight" min="0.5" max="30" step="0.5" value="5"><output class="size-slider-value" id="tabHeightValue" for="tabHeight">5 mm</output></label>
+
   </section>
   <section class="view2-group" aria-label="Outline Padding">
    <label class="view2-field" title="Màu hoặc texture lem từ mặt sang tai dán; 0 = tắt, không đổi đường cắt">Outline Padding (mm)<input type="range" id="outlinePadding" min="0" max="10" step="0.1" value="0"><output class="size-slider-value" id="outlinePaddingValue" for="outlinePadding">0 mm</output></label>
@@ -416,7 +456,7 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
  </aside><div class="scroll"><div id="net"></div></div></div>
 </section>
 <section class="p3" aria-label="Mô hình 3D">
- 
+
  <div class="view3-layout"><div id="view"><button class="icon-btn alt" id="rst" disabled type="button" title="Reset góc nhìn 3D" aria-label="Reset góc nhìn 3D"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 3 6.7M3 12V5m0 7h7"/><path d="m12 7 4 2.5v5L12 17l-4-2.5v-5L12 7Zm-4 2.5 4 2.5 4-2.5M12 12v5"/></svg></button><button type="button" class="icon-btn alt" id="resetComponent" aria-label="Đặt lại phần OBJ đã chọn" title="Đặt lại vị trí và góc xoay của phần OBJ đã chọn" hidden disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3m0 5h5m-5 0a9 9 0 1 1 1 10m5-7 3-2 3 2v4l-3 2-3-2v-4Z"/></svg></button><div id="axisLabels" hidden><span style="--axis:#b91c1c"></span><span style="--axis:#166534"></span><span style="--axis:#1d4ed8"></span></div><span id="viewError" role="status" hidden></span>
 <div id="referenceWorkspace" hidden>
  <section id="referenceListPanel" aria-label="OBJ tham chiếu">
@@ -436,7 +476,7 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
 <div id="referenceMeasures" aria-hidden="true" hidden><span></span><span></span><span></span></div></div><aside class="view3-options" aria-label="Tùy chọn hiển thị 3D"><b>View</b><div id="projectionControls" role="group" aria-label="Chế độ chiếu">
  <div><button class="alt" type="button" data-projection="3d" aria-pressed="true" disabled>3D</button><button class="alt" type="button" data-projection="2d" aria-pressed="false" title="Chiếu trực giao · Kéo để xoay theo hai trục còn lại" disabled>2D</button></div>
  <div><button class="alt" type="button" data-view-axis="X" aria-pressed="false" title="Nhìn từ +X" disabled>X</button><button class="alt" type="button" data-view-axis="Y" aria-pressed="false" title="Nhìn từ +Y" disabled>Y</button><button class="alt" type="button" data-view-axis="Z" aria-pressed="false" title="Nhìn từ +Z" disabled>Z</button></div>
-</div><div class="tg" id="tg"><label class="view-toggle" title="Hiện mặt tam giác"><input type="checkbox" data-o="face" checked><span>Mặt</span></label><label class="view-toggle" title="Tô màu theo từng mảnh"><input type="checkbox" data-o="color" checked><span>Màu mảnh</span></label><label class="view-toggle" title="Màu và texture gốc của object"><input type="checkbox" data-o="objectColor"><span>Màu object / texture</span></label><label class="view-toggle" title="Hiện mọi cạnh tam giác"><input type="checkbox" data-o="edges"><span>Cạnh</span></label><label class="view-toggle" title="Hiện đường cắt"><input type="checkbox" data-o="cut" checked><span>Đường cắt</span></label><label class="view-toggle" title="Chiếu sáng xiên và tạo bóng trên mô hình để nhìn rõ nếp gập"><input type="checkbox" data-o="foldLighting" checked><span>Ánh sáng nếp gập</span></label><label class="view-toggle" title="Cạnh gập lồi (cam) và lõm (xanh)"><input type="checkbox" data-o="fold"><span>Gập</span></label><label class="view-toggle" title="Mặt trong suốt"><input type="checkbox" data-o="xray"><span>X-ray</span></label><label class="view-toggle" title="Rãnh cắt chỉ là hiệu ứng hiển thị 3D. Không làm thay đổi kích thước thật, bản trải 2D hoặc PDF."><input type="checkbox" data-o="groove" checked><span>Rãnh cắt</span></label><label class="view-toggle"><input type="checkbox" data-o="dimensions"><span>Kích thước X/Y/Z</span></label></div><label class="fold-option" title="Độ rộng rãnh chỉ dùng khi render 3D">Độ rộng rãnh <output id="grooveValue">0.25%</output><input type="range" id="grooveWidth" min="0" max="1" step="0.05" value="0.25" aria-label="Độ rộng rãnh cắt (% kích thước object)"></label><label class="fold-option">Góc tạo nếp gấp tối đa (°)<input type="number" id="foldAngle" min="0" max="180" step="1" value="175"><span class="mut">180° = phẳng</span></label>
+</div><label class="view-toggle" title="Nhấp đúp trong 3D View để hiện trục chỉnh tâm xoay"><input type="checkbox" id="showOrbitPivot" disabled><span>Pivot</span></label><div class="tg" id="tg"><label class="view-toggle" title="Hiện mặt tam giác"><input type="checkbox" data-o="face" checked><span>Mặt</span></label><label class="view-toggle" title="Tô màu theo từng mảnh"><input type="checkbox" data-o="color" checked><span>Màu mảnh</span></label><label class="view-toggle" title="Màu và texture gốc của object"><input type="checkbox" data-o="objectColor"><span>Màu object / texture</span></label><label class="view-toggle" title="Hiện mọi cạnh tam giác"><input type="checkbox" data-o="edges"><span>Cạnh</span></label><label class="view-toggle" title="Hiện đường cắt"><input type="checkbox" data-o="cut" checked><span>Đường cắt</span></label><label class="view-toggle" title="Chiếu sáng xiên và tạo bóng trên mô hình để nhìn rõ nếp gập"><input type="checkbox" data-o="foldLighting" checked><span>Ánh sáng nếp gập</span></label><label class="view-toggle" title="Cạnh gập lồi (cam) và lõm (xanh)"><input type="checkbox" data-o="fold"><span>Gập</span></label><label class="view-toggle" title="Mặt trong suốt"><input type="checkbox" data-o="xray"><span>X-ray</span></label><label class="view-toggle" title="Rãnh cắt chỉ là hiệu ứng hiển thị 3D. Không làm thay đổi kích thước thật, bản trải 2D hoặc PDF."><input type="checkbox" data-o="groove" checked><span>Rãnh cắt</span></label><label class="view-toggle"><input type="checkbox" data-o="dimensions"><span>Kích thước X/Y/Z</span></label></div><label class="fold-option" title="Độ rộng rãnh chỉ dùng khi render 3D">Độ rộng rãnh <output id="grooveValue">0.25%</output><input type="range" id="grooveWidth" min="0" max="1" step="0.05" value="0.25" aria-label="Độ rộng rãnh cắt (% kích thước object)"></label><label class="fold-option">Góc tạo nếp gấp tối đa (°)<input type="number" id="foldAngle" min="0" max="180" step="1" value="175"><span class="mut">180° = phẳng</span></label>
 <input type="file" id="referenceFile" accept=".obj" multiple hidden>
 <div id="componentTools" hidden>
  <output class="mut" id="componentHint">Nhấp đúp vào phần OBJ để chọn.</output>
@@ -459,7 +499,7 @@ input.math-size[aria-invalid=true]{border-color:#dc2626}
 <script src="default-project.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-let mesh=null,unf=null,renderPrintSVG=null,R3={},manualCuts=new Set(),cutStack=[],redoStack=[],manualJoins=new Set(),edgeLabels=new Map(),hiddenLines=new Set(),doubleTabs=new Set(),preferredTabs=new Map(),forcedTabOwners=new Map(),preferredJointMarks=new Map(),preferredFoldAllowances=new Map(),omittedGrayEdges=new Set(),forcedGrayEdges=new Set(),omittedGrayParts=new Map(),erasedGrayEdges=new Set(),erasedGrayParts=new Map(),grayExtendEdges=new Map(),removedTabs=new Set(),renderedTabs=new Map(),editMode=false,eraseMode=false,triMode=false,deletedTris=new Set(),hoverTri=-1;
+let mesh=null,unf=null,renderPrintSVG=null,R3={},manualCuts=new Set(),cutStack=[],redoStack=[],manualJoins=new Set(),edgeLabels=new Map(),hiddenLines=new Set(),doubleTabs=new Set(),preferredTabs=new Map(),forcedTabOwners=new Map(),preferredJointMarks=new Map(),outerJointGray=new Set(),preferredFoldAllowances=new Map(),omittedGrayEdges=new Set(),forcedGrayEdges=new Set(),omittedGrayParts=new Map(),erasedGrayEdges=new Set(),erasedGrayParts=new Map(),grayExtendEdges=new Map(),removedTabs=new Set(),tabShapes=new Map(),renderedTabs=new Map(),editMode=false,eraseMode=false,triMode=false,deletedTris=new Set(),hoverTri=-1;
 const ekey=(a,b)=>a<b?a+'_'+b:b+'_'+a;
 const hue=i=>(i*137.508)%360;
 const status=t=>{$('stats').textContent=t};
@@ -763,7 +803,7 @@ function projectFoldInterference(fixed,moving,hinge,paper,thickness,convex){
 }
 function grayEdgeStrip(a,b,inside,width,exterior=0,extendA=0,extendB=0){
  const edge=paperSub(b,a),length=Math.hypot(...edge);
- if(length<1e-7||width<1e-7)return [];
+ if(length<1e-7||width+exterior<1e-7)return [];
  let normal=[-edge[1]/length,edge[0]/length];
  if(paperDot(paperSub(inside,a),normal)<0)normal=normal.map(value=>-value);
  const unit=edge.map(v=>v/length),a2=paperAdd(a,unit,-extendA),b2=paperAdd(b,unit,extendB);
@@ -780,7 +820,8 @@ function grayPolygonArea(polygon){
 function grayPolygonBounds(polygon){
  return [Math.min(...polygon.map(p=>p[0])),Math.min(...polygon.map(p=>p[1])),Math.max(...polygon.map(p=>p[0])),Math.max(...polygon.map(p=>p[1]))];
 }
-function splitGrayStrip(strip,owner,a,b,faces,fin,faceBounds){
+function splitGrayStrip(strip,owner,a,b,faces,fin,faceBounds,outside=false){
+ if(Math.abs(grayPolygonArea(strip))<=1e-8)return [];
  const parts=new Map(),[left,top,right,bottom]=grayPolygonBounds(strip),edge=paperSub(b,a),middle=paperAdd(a,edge,.5);
  let remaining=[strip];
  for(const t of [owner,...faces.filter(face=>face!==owner)]){
@@ -790,7 +831,7 @@ function splitGrayStrip(strip,owner,a,b,faces,fin,faceBounds){
   const triangle=fin[t],winding=Math.sign(grayPolygonArea(triangle));
   if(!winding)continue;
   const borders=triangle.map((start,c)=>{
-   const side=paperSub(triangle[(c+1)%3],start);
+   const side=paperSub(triangle[(c+1)%triangle.length],start);
    return p=>winding*(side[0]*(p[1]-start[1])-side[1]*(p[0]-start[0]));
   });
   const result=[],overlap=[];
@@ -811,8 +852,119 @@ function splitGrayStrip(strip,owner,a,b,faces,fin,faceBounds){
   const part=t===owner?'base':(paperDot(paperSub(center,middle),edge)<0?'0:':'1:')+t;
   parts.set(part,{part,t,polygons:overlap});
  }
- // Remainder lies outside the unfolded piece outline: dropped, so regions stop only at the piece edge.
+ if(outside)return remaining.length?[{part:'base',t:owner,polygons:remaining}]:[];
  return [...parts.values()];
+}
+function limitOuterJointStrip(strip,a,b,lines){
+ const middle=paperAdd(a,paperSub(b,a),.5);
+ for(const [p,q] of lines){
+  const [dx,dy]=paperSub(q,p),length=Math.hypot(dx,dy);
+  if(length<1e-8)continue;
+  const distance=v=>(dx*(v[1]-p[1])-dy*(v[0]-p[0]))/length;
+  const side=distance(middle);
+  if(Math.abs(side)>1e-7)strip=clipPaperPolygon(strip,v=>Math.sign(side)*distance(v));
+ }
+ return strip;
+}
+function grayExtensionStop(contacts,step,limits,end){
+ contacts.sort((a,b)=>a.distance-b.distance);
+ const stops=contacts.filter((contact,i)=>!i||contact.distance-contacts[i-1].distance>1e-6);
+ limits[end]=stops.length;
+ return stops[Math.min(step,stops.length)-1];
+}
+function extendOuterJointStrip(strip,a,b,steps,edges,caps,limits,obstacleEdges=[],sheet=null,dividers=[]){
+ if(!steps||strip.length!==4)return limitOuterJointStrip(strip,a,b,caps);
+ const edge=paperSub(b,a),length=Math.hypot(...edge),unit=edge.map(v=>v/length);
+ const cross=(p,q)=>p[0]*q[1]-p[1]*q[0];
+ const touches=(line,end)=>line.some(p=>Math.hypot(...paperSub(p,end))<1e-6);
+ const stops=caps.slice(),result=strip.slice();
+ for(const [index,end,indices,sign] of [[0,a,[0,3],-1],[1,b,[1,2],1]]){
+  if(!steps[index])continue;
+  const direction=unit.map(v=>v*sign);
+  let reach=0;
+  for(const line of [...edges,...obstacleEdges]){
+   for(const p of line)reach=Math.max(reach,paperDot(paperSub(p,end),direction));
+  }
+  const contacts=[],finite=new Set(obstacleEdges);
+  for(const line of [...edges,...obstacleEdges]){
+   const [p,q]=line,side=paperSub(q,p),denominator=cross(direction,side);
+   if(touches(line,end)||Math.abs(denominator)<1e-8)continue;
+   const distances=indices.map(i=>cross(paperSub(p,strip[i]),side)/denominator);
+   const middle=(distances[0]+distances[1])/2;
+   if(middle<=1e-6||Math.min(...distances)<-length||Math.max(...distances)>reach+1e-6)continue;
+   if(finite.has(line)){
+    const along=indices.map(i=>cross(paperSub(p,strip[i]),direction)/denominator);
+    if(Math.max(...along)<-1e-7||Math.min(...along)>1+1e-7)continue;
+   }
+   if(sheet&&!clipGrayStripToSheet(indices.map((i,j)=>paperAdd(strip[i],direction,distances[j])),...sheet).length)continue;
+   contacts.push({line,distances,distance:middle});
+  }
+  const best=grayExtensionStop(contacts,steps[index],limits,index);
+  if(!best)continue;
+  const distance=Math.max(...best.distances);
+  indices.forEach(i=>{result[i]=paperAdd(strip[i],direction,distance);});
+  for(let i=stops.length-1;i>=0;i--)if(touches(stops[i],end))dividers.push(...stops.splice(i,1));
+  stops.push(best.line);
+  for(const contact of contacts)if(contact.distance<best.distance-1e-6)dividers.push(contact.line);
+  const normal=[-unit[1],unit[0]];
+  dividers.push([end,paperAdd(end,normal)]);
+
+ }
+ return limitOuterJointStrip(result,a,b,stops);
+}
+function clipGrayStripToSheet(strip,width,top,height){
+ for(const distance of [p=>p[0],p=>width-p[0],p=>p[1]-top,p=>top+height-p[1]]){
+  strip=clipPaperPolygon(strip,distance);
+ }
+ return strip;
+}
+function splitOuterJointParts(strip,owner,a,b,dividers,faces,polygons,bounds){
+ if(Math.abs(grayPolygonArea(strip))<=1e-8)return [];
+ let cells=[strip];
+ for(const [p,q] of dividers){
+  const [dx,dy]=paperSub(q,p),length=Math.hypot(dx,dy);
+  if(length<1e-8)continue;
+  const distance=v=>(dx*(v[1]-p[1])-dy*(v[0]-p[0]))/length;
+  cells=cells.flatMap(cell=>{
+   const values=cell.map(distance);
+   if(!values.some(v=>v>1e-7)||!values.some(v=>v< -1e-7))return [cell];
+   return [clipPaperPolygon(cell,distance),clipPaperPolygon(cell,v=>-distance(v))];
+  });
+ }
+ const along=paperSub(b,a),middle=paperAdd(a,along,.5);
+ const center=polygon=>polygon.reduce((sum,p)=>sum+paperDot(paperSub(p,middle),along),0)/polygon.length;
+ const sections=cells.flatMap(cell=>{
+  const remaining=splitGrayStrip(cell,owner,a,b,faces,polygons,bounds,true)[0]?.polygons||[];
+  const components=[];
+  while(remaining.length){
+   const group=[remaining.pop()];
+   for(let i=0;i<group.length;i++){
+    for(let j=remaining.length-1;j>=0;j--){
+     if(grayPolygonsTouch(group[i],remaining[j]))group.push(...remaining.splice(j,1));
+    }
+   }
+   components.push({polygons:group,position:center(group.flat())});
+  }
+  return components;
+ }).sort((p,q)=>p.position-q.position);
+ let base=0;
+ for(let i=1;i<sections.length;i++)if(Math.abs(sections[i].position)<Math.abs(sections[base].position))base=i;
+ return sections.map(({polygons},i)=>({t:owner,part:i===base?'base':'outer:'+(i-base),polygons}));
+}
+function grayPolygonsTouch(a,b){
+ for(let i=0;i<a.length;i++){
+  const p=a[i],edge=paperSub(a[(i+1)%a.length],p),length=Math.hypot(...edge);
+  if(length<1e-7)continue;
+  const unit=edge.map(v=>v/length);
+  for(let j=0;j<b.length;j++){
+   const q=paperSub(b[j],p),r=paperSub(b[(j+1)%b.length],p);
+   const perpendicular=v=>Math.abs(unit[0]*v[1]-unit[1]*v[0]);
+   if(perpendicular(q)>1e-6||perpendicular(r)>1e-6)continue;
+   const u=paperDot(unit,q),v=paperDot(unit,r);
+   if(Math.min(length,Math.max(u,v))-Math.max(0,Math.min(u,v))>1e-7)return true;
+  }
+ }
+ return false;
 }
 function makePaperJointMarks(u,fin,isid,thickness,foldedPoints,grayWidth){
  const edges=new Set(),autoEdges=new Set(),sides=new Map(),cornerCuts=new Map(),owners=new Map(),omittedSides=new Map();
@@ -839,6 +991,8 @@ function makePaperJointMarks(u,fin,isid,thickness,foldedPoints,grayWidth){
   const preferred=preferredJointMarks.get(key)??preferredTabs.get(key);
   const deficit=side=>Math.max(0,side.required-side.depth);
   const mark=choices.find(side=>side.t===preferred)||choices.reduce((a,b)=>deficit(b)<deficit(a)-1e-6||deficit(b)===deficit(a)&&b.depth>a.depth?b:a);
+  const internal=pair.length===2&&isid[pair[0][0]]===isid[pair[1][0]];
+  mark.outside=internal&&outerJointGray.has(key);
   if(automatic)autoEdges.add(key);
   if(mark.depth<=1e-7)continue;
   edges.add(key);owners.set(key,mark.t);
@@ -847,6 +1001,7 @@ function makePaperJointMarks(u,fin,isid,thickness,foldedPoints,grayWidth){
   if(deficit(mark)>1e-6)limited++;
   sides.set(mark.t*3+mark.c,mark);
  }
+ const innerSides=new Map([...sides].filter(([,mark])=>!mark.outside));
  // Stop a fold where it reaches the cut allowance at either end.
  for(const [key,pair] of u.em){
   if(pair.length!==2||!u.joined.has(key)||hiddenLines.has(key))continue;
@@ -858,7 +1013,7 @@ function makePaperJointMarks(u,fin,isid,thickness,foldedPoints,grayWidth){
    const neighbors=pair.map(([face,edge])=>{
     const atStart=mesh.T[face][edge]===vertex;
     const side=(edge+(atStart?2:1))%3;
-    return {mark:sides.get(face*3+side),corner:atStart?2:1};
+    return {mark:innerSides.get(face*3+side),corner:atStart?2:1};
    }).filter(({mark})=>mark);
    if(!neighbors.length)continue;
    const fraction=Math.max(...neighbors.map(({mark})=>mark.fraction));
@@ -868,8 +1023,8 @@ function makePaperJointMarks(u,fin,isid,thickness,foldedPoints,grayWidth){
   }
   if(fractions.some(Boolean))cornerCuts.set(key,{first:vertices[0],fractions});
  }
- joinPaperCornerGuides(mesh.T,u,fin,isid,sides,cornerCuts);
- const cornerCheck=thickness>0?checkFoldedPaperCorners(u,fin,isid,foldedPoints,thickness,sides,cornerCuts):{limited:0};
+ joinPaperCornerGuides(mesh.T,u,fin,isid,innerSides,cornerCuts);
+ const cornerCheck=thickness>0?checkFoldedPaperCorners(u,fin,isid,foldedPoints,thickness,innerSides,cornerCuts):{limited:0};
  const faceReliefs=[];
  for(const {triangle:t,vertex,depth} of paperCornerReliefs){
   if(isid[t]<0)continue;
@@ -1072,8 +1227,31 @@ function checkFoldedPaperCorners(u,fin,isid,points,thickness,sides,cornerCuts){
  }
  return {guides,limited};
 }
+function tabShapePoints(shape){
+ if(shape.length===3){
+  const [left,right,h]=shape;
+  return [[0,0],[1,0],[right,h],[left,h]];
+ }
+ return [[shape[0],0],[shape[1],0],[shape[2],shape[3]],[shape[4],shape[5]]];
+}
+function validTabShape(shape){
+ if(!Array.isArray(shape)||![3,6].includes(shape.length)||!shape.every(Number.isFinite))return false;
+ const points=tabShapePoints(shape);
+ if(points.some(([x,y])=>x<0||x>1||y<0||y>1)||points[2][1]<=0||points[3][1]<=0||points[0][0]>=points[1][0])return false;
+ return points.every((p,i)=>{
+  const a=paperSub(points[(i+1)%4],p),b=paperSub(points[(i+2)%4],points[(i+1)%4]);
+  return a[0]*b[1]-a[1]*b[0]>1e-8;
+ });
+}
+function constrainedTabDelta(delta,direction){
+ const length=Math.hypot(...direction);
+ const unit=direction.map(v=>v/length);
+ return unit.map(v=>v*paperDot(delta,unit));
+}
 function makeGlueTabs(u,fin,isid,PW,PH,gap,depth,markedEdges){
  const tabs=new Map(),notches=new Map();let missing=0,missingExtra=0;if(!depth)return {tabs,notches,missing,missingExtra};
+ const setback=$('tabSetback').valueAsNumber||0;
+ const bevel=1/Math.tan($('tabAngle').valueAsNumber*Math.PI/180);
  const grid=new Map(),cell=Math.max(5,depth*2,u.avgL*$('size').value/mesh.ext*2||5);
  const bounds=q=>[Math.min(...q.map(p=>p[0])),Math.min(...q.map(p=>p[1])),Math.max(...q.map(p=>p[0])),Math.max(...q.map(p=>p[1]))];
  const cells=(b,fn)=>{for(let x=Math.floor(b[0]/cell);x<=Math.floor(b[2]/cell);x++)for(let y=Math.floor(b[1]/cell);y<=Math.floor(b[3]/cell);y++)fn(x+','+y)};
@@ -1088,16 +1266,29 @@ function makeGlueTabs(u,fin,isid,PW,PH,gap,depth,markedEdges){
   const pg=Math.floor(((P[1]+Q[1])/2)/(PH+gap)),top=pg*(PH+gap),inside=p=>p[0]>=-1e-7&&p[0]<=PW+1e-7&&p[1]>=top-1e-7&&p[1]<=top+PH+1e-7;
   return {t,c,P,Q,L,world,local,top,inside,limit:pg>=0&&inside(P)&&inside(Q)};
  }
- function candidate(f,facesOnly=false){if(!f)return null;const {t,c,P,Q,L,world,limit,inside}=f,h=Math.min(depth,L*.45),inset=Math.min(L*.3,h*.7),q=[P,Q,world([L-inset,h]),world([inset,h])];
-  if(h<1e-6||(limit&&!q.every(inside))||hits(q,t,facesOnly))return null;
-  return {t,c,q,h,id:isid[t],area:(L-inset)*h,parts:[q],adaptive:false};
+ function insetTabFrame(f){
+  const offset=Math.min(setback,f.L*.45);
+  if(!offset)return f;
+  return {...f,L:f.L-2*offset,world:([x,y])=>f.world([x+offset,y]),local:p=>{
+   const [x,y]=f.local(p);return [x-offset,y];
+  }};
+ }
+ function candidate(f,facesOnly=false){
+  if(!f)return null;
+  const {t,c}=f,custom=tabShapes.get(ekey(mesh.T[t][c],mesh.T[t][(c+1)%3])+':'+t);
+  const {L,world,limit,inside}=custom?f:insetTabFrame(f);
+  const h=Math.min(depth,L*.45),inset=Math.min(L*.3,h*bevel);
+  const points=custom?tabShapePoints(custom).map(([x,y])=>[x*L,y*L]):[[0,0],[L,0],[L-inset,h],[inset,h]];
+  const q=points.map(world);
+  if((limit&&!q.every(inside))||hits(q,t,facesOnly))return null;
+  return {t,c,q,h:Math.max(points[2][1],points[3][1]),id:isid[t],area:Math.abs(grayPolygonArea(q)),parts:[q],adaptive:false};
  }
  // Clip convex obstacles in edge coordinates. The lower envelope is the first
  // obstruction on every outward ray, so the resulting flap can be concave,
  // but never wraps around an obstacle or contains disconnected loose paper.
  function clip(q,axis,v,sign){const out=[];for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],da=(a[axis]-v)*sign,db=(b[axis]-v)*sign;if(da>=0)out.push(a);if((da>=0)!==(db>=0)){const k=da/(da-db);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k])}}return out}
  const area=q=>Math.abs(q.reduce((s,p,i)=>{const r=q[(i+1)%q.length];return s+p[0]*r[1]-p[1]*r[0]},0))*.5;
- function adaptive(f,precise=false,respectTabEdges=false){if(!f)return null;const {t,c,L,world,local,top,limit}=f,H=Math.min(depth,L*.45),inset=Math.min(L*.3,H*.7),eps=1e-7;
+ function adaptive(f,precise=false,respectTabEdges=false){if(!f)return null;const {t,c,L,world,local,top,limit}=insetTabFrame(f),H=Math.min(depth,L*.45),inset=Math.min(L*.3,H*bevel),eps=1e-7;
   const rect=[[0,0],[L,0],[L,H],[0,H]].map(world),obstacles=nearby(rect,respectTabEdges?.3:0).filter(o=>o.face!==t);
   if(limit){const [x0,y0,x1,y1]=bounds(rect),r=(a,b,d,e)=>[[a,b],[d,b],[d,e],[a,e]];
    if(x0<0)obstacles.push({q:r(x0,y0,0,y1)});if(x1>PW)obstacles.push({q:r(PW,y0,x1,y1)});if(y0<top)obstacles.push({q:r(x0,y0,x1,top)});if(y1>top+PH)obstacles.push({q:r(x0,top+PH,x1,y1)});}
@@ -1310,6 +1501,95 @@ function renderFacePaint(u,fin,isid,tabs,notches,pad,fmt,objectColor,pieceColor,
  mesh.T.forEach((_,i)=>{if(isid[i]<0)return;const c=customColor||faceFill(i,isid[i],u,objectColor,pieceColor);const tex=textures&&texturePattern(i,fin[i]);paint[isid[i]].faces.push((tex||'')+`<polygon data-i="${isid[i]}" data-tri="${i}" ${tex?`data-texture="${i}"`:""} points="${fmt(fin[i].flatMap((point,c)=>[point,...(notches.get(i*3+c)||[])]))}" fill="${tex?`url(#faceTex${i})`:c}" stroke="${tex?'none':c}" stroke-width=".2"/>`)});
  return paint;
 }
+function packPaperPieces(items,width,height,spacing,pageStride,neighbors){
+ const fits=(shape,slot)=>shape.w<=slot.w+1e-7&&shape.h<=slot.h+1e-7;
+ const sheet={x:0,y:0,w:width,h:height};
+ const normal=[],oversized=[];
+ for(const item of items){
+  const shapes=item.shapes.filter(shape=>fits(shape,sheet));
+  if(shapes.length)normal.push({...item,shapes});
+  else oversized.push({...item,shape:item.shapes.reduce((a,b)=>
+   Math.max(b.w/width,b.h/height)<Math.max(a.w/width,a.h/height)?b:a)});
+ }
+ const sheetDiagonal=Math.hypot(width,height);
+ function distance(a,b){
+  return Math.hypot(a.x+a.shape.w/2-b.x-b.shape.w/2,a.y+a.shape.h/2-b.y-b.shape.h/2)/sheetDiagonal
+   +2*Math.abs(a.page-b.page);
+ }
+ function pack(order,compact=false,cluster=false){
+  const pages=[],placements=[],placed=new Map();
+  for(const item of order){
+   let best=null;
+   const peers=cluster?[...neighbors[item.id]].filter(([id])=>placed.has(id)):[];
+   for(let page=0;page<=pages.length;page++){
+    if(page===pages.length){
+     if(best)break;
+     pages.push([sheet]);
+    }
+    const slots=pages[page];
+    for(const slot of slots)for(const shape of item.shapes){
+     if(!fits(shape,slot))continue;
+     const score=peers.length
+      ?peers.reduce((sum,[id,weight])=>sum+weight*distance({page,shape,x:slot.x,y:slot.y},placed.get(id)),0)
+      :compact?shape.w*shape.h:Math.min(slot.w-shape.w,slot.h-shape.h);
+     const waste=slot.w*slot.h-shape.w*shape.h;
+     if(!best||score<best.score-1e-7||Math.abs(score-best.score)<=1e-7&&waste<best.waste){
+      best={page,slot,shape,score,waste};
+     }
+    }
+    if(best&&!peers.length)break;
+   }
+   const {page,slot,shape}=best,{x,y,w,h}=slot;
+   const dx=shape.w+spacing,dy=shape.h+spacing;
+   const remaining=pages[page].filter(rect=>rect!==slot);
+   if(w-dx>h-dy){
+    remaining.push({x:x+dx,y,w:w-dx,h},{x,y:y+dy,w:shape.w,h:h-dy});
+   }else{
+    remaining.push({x:x+dx,y,w:w-dx,h:shape.h},{x,y:y+dy,w,h:h-dy});
+   }
+   pages[page]=remaining.filter(rect=>rect.w>0&&rect.h>0);
+   const placement={item,shape,page,x,y};
+   placements.push(placement);placed.set(item.id,placement);
+  }
+  const occupied=placements.reduce((end,p)=>Math.max(end,p.page*pageStride+p.y+p.shape.h),0);
+  let separation=0;
+  for(const p of placements)for(const [id,weight] of neighbors[p.item.id]){
+   if(id<p.item.id&&placed.has(id))separation+=weight*distance(p,placed.get(id));
+  }
+  return {placements,pages:pages.length,occupied,separation};
+ }
+ const byArea=pack(normal.slice().sort((a,b)=>b.area-a.area));
+ const bySide=pack(normal.slice().sort((a,b)=>b.side-a.side));
+ const compact=pack(normal.slice().sort((a,b)=>b.side-a.side),true);
+ const candidates=[byArea,bySide,compact];
+ if(normal.some(item=>neighbors[item.id].size)){
+  const pending=new Set(normal),affinity=new Map(),order=[];
+  const normalById=new Map(normal.map(item=>[item.id,item]));
+  while(pending.size){
+   let next=null;
+   for(const item of pending){
+    const weight=affinity.get(item.id)||0,previous=affinity.get(next?.id)||0;
+    if(!next||weight>previous||weight===previous&&item.area>next.area)next=item;
+   }
+   pending.delete(next);order.push(next);
+   for(const [id,weight] of neighbors[next.id]){
+    if(pending.has(normalById.get(id)))affinity.set(id,(affinity.get(id)||0)+weight);
+   }
+  }
+  candidates.push(pack(order,true,true));
+ }
+ const best=candidates.sort((a,b)=>a.pages-b.pages||a.separation-b.separation||a.occupied-b.occupied)[0];
+ let page=best.pages;
+ for(const item of oversized){
+  best.placements.push({item,shape:item.shape,page,x:0,y:0});
+  page+=Math.floor((item.shape.h+spacing)/pageStride)+1;
+ }
+ return best.placements;
+}
+function pageNumberText(index,total){return (index+1)+' / '+total;}
+function pageNumberSVG(index,total,x,y){
+ return `<text class="sheet-number" x="${x}" y="${y}" font-size="2.6" text-anchor="middle" fill="#4b5563" pointer-events="none">${pageNumberText(index,total)}</text>`;
+}
 function layoutAndRender(only2D=false){
  setTriHover(-1);closeTabMenu();
  const{V,T}=mesh,u=unf,n=T.length;
@@ -1340,24 +1620,33 @@ function layoutAndRender(only2D=false){
    ids.forEach(id=>{const I=u.islands[id],cc=cen(I.tris,fin),dx=cc[0]-oc[0],dy=cc[1]-oc[1],l=Math.hypot(dx,dy);
     if(l>1e-6)I.tris.forEach(t=>{fin[t]=fin[t].map(p=>[p[0]+dx/l*sep,p[1]+dy/l*sep])})})}
  }else{
-  const items=u.islands.map(I=>{
-   const all=[];I.tris.forEach(t=>u.pos[t].forEach(p=>all.push(p)));
-   let best=null;
-   for(let a=0;a<180;a+=3){const th=a*Math.PI/180,c=Math.cos(th),s=Math.sin(th);let x0=1e300,x1=-1e300,y0=1e300,y1=-1e300;
-    for(const p of all){const x=p[0]*c-p[1]*s,y=p[0]*s+p[1]*c;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
-    const w=x1-x0,h=y1-y0,ar=w*h;
-    if(!best||ar<best.ar*(1-1e-9)||(Math.abs(ar-best.ar)<=best.ar*1e-9&&h<best.h))best={ar,c,s,x0,y0,w,h}}
-   return{I,...best,w:best.w*S,h:best.h*S};
+  const items=u.islands.map((I,id)=>{
+   const points=I.tris.flatMap(t=>u.pos[t]),hull=paperCornerHull(points);
+   const angles=new Set(Array.from({length:60},(_,i)=>i*Math.PI/60));
+   for(let i=0;i<hull.length;i++){
+    const [x,y]=paperSub(hull[(i+1)%hull.length],hull[i]),a=Math.atan2(y,x);
+    angles.add(-a);angles.add(Math.PI/2-a);
+   }
+   const shapes=[...angles].map(angle=>{
+    const c=Math.cos(angle),s=Math.sin(angle);
+    const [x0,y0,x1,y1]=grayPolygonBounds(hull.map(([x,y])=>[x*c-y*s,x*s+y*c]));
+    return {c,s,x0,y0,w:(x1-x0)*S,h:(y1-y0)*S};
+   });
+   return {I,id,shapes,area:Math.min(...shapes.map(shape=>shape.w*shape.h)),side:Math.min(...shapes.map(shape=>Math.max(shape.w,shape.h)))};
   });
-  items.sort((a,b)=>b.h-a.h);
-  let page=0,x=m,y=m,rowH=0;
-  items.forEach(it=>{
-   if(x+it.w>PW-m&&x>m){x=m;y+=rowH+g;rowH=0}
-   if(y+it.h>PH-m&&y>m){page++;x=m;y=m;rowH=0}
-   const oy=y+page*(PH+gap);
-   it.I.tris.forEach(t=>{fin[t]=u.pos[t].map(p=>[(p[0]*it.c-p[1]*it.s-it.x0)*S+x,(p[0]*it.s+p[1]*it.c-it.y0)*S+oy])});
-   x+=it.w+g;rowH=Math.max(rowH,it.h);
-  });
+  const neighbors=items.map(()=>new Map());
+  for(const pair of u.em.values()){
+   if(pair.length!==2)continue;
+   const a=isid[pair[0][0]],b=isid[pair[1][0]];
+   if(a<0||b<0||a===b)continue;
+   const weight=(neighbors[a].get(b)||0)+1;
+   neighbors[a].set(b,weight);neighbors[b].set(a,weight);
+  }
+  const stride=PH+gap;
+  for(const {item,shape,page,x,y} of packPaperPieces(items,Math.max(1,PW-2*m),Math.max(1,PH-2*m),g,stride,neighbors)){
+   const {c,s,x0,y0}=shape,ox=x+m,oy=y+m+page*stride;
+   for(const t of item.I.tris)fin[t]=u.pos[t].map(([a,b])=>[(a*c-b*s-x0)*S+ox,(a*s+b*c-y0)*S+oy]);
+  }
  }
  lay={n,S,PW,PH,fin,isid,srcPos:u.pos.slice()};
  const dimensionCheck=paperDimensionError(mesh,fin,isid,S);
@@ -1368,11 +1657,116 @@ function layoutAndRender(only2D=false){
  lay.foldAllowanceOwners=foldAllowanceOwners;lay.grayAvailable=grayAvailable;lay.grayVisible=grayVisible;
  const {tabs,notches,missing,missingExtra}=makeGlueTabs(u,fin,isid,PW,PH,gap,depth,jointMarks.autoEdges);renderedTabs=tabs;
 
+ lay.grayExtensionLimits=new Map();
+ const extensionLimits=k=>{if(!lay.grayExtensionLimits.has(k))lay.grayExtensionLimits.set(k,[0,0]);return lay.grayExtensionLimits.get(k);};
+ const extendFor=k=>grayExtendEdges.get(k),blockMemo=new Map(),joinedBlock=t=>{
+  // Fold lines lie inside the paper outline. Follow joined faces up to cut edges.
+  if(blockMemo.has(t))return blockMemo.get(t);
+  const seen=new Set([t]),queue=[t];
+  for(let i=0;i<queue.length;i++){const x=queue[i];for(let c=0;c<3;c++){
+   const k=ekey(T[x][c],T[x][(c+1)%3]),l=u.em.get(k);if(!l||l.length!==2||!u.joined.has(k))continue;
+   const o=l[0][0]===x?l[1][0]:l[0][0];if(seen.has(o)||isid[o]!==isid[t])continue;seen.add(o);queue.push(o);
+  }}
+  const result=[...seen];for(const face of result)blockMemo.set(face,result);return result;
+ };
+ const minFoldWidth=$('foldGuideMinWidth').valueAsNumber,faceBounds=paperThickness>0||forcedGrayEdges.size?fin.map(grayPolygonBounds):[];
+ function extendedGrayStrip(a,b,inside,width,t,k){
+  const steps=extendFor(k);
+  const strip=grayEdgeStrip(a,b,inside,width);
+  if(!steps)return strip;
+  if(!strip.length)return strip;
+  const edge=paperSub(b,a),length=Math.hypot(...edge),unit=edge.map(value=>value/length);
+  const cross=(v,w)=>v[0]*w[1]-v[1]*w[0];
+  const reach=(from,to,sign,index)=>{
+   const origin=paperAdd(from,paperSub(to,from),.5),direction=unit.map(value=>value*sign);
+   const hits=[];
+   for(const face of joinedBlock(t)){
+    const triangle=fin[face];
+    for(let i=0;i<3;i++){
+     const start=triangle[i],side=paperSub(triangle[(i+1)%3],start);
+     const denominator=cross(direction,side);
+     if(Math.abs(denominator)<1e-8)continue;
+     const delta=paperSub(start,origin),distance=cross(delta,side)/denominator,along=cross(delta,direction)/denominator;
+     if(along>=-1e-7&&along<=1+1e-7)hits.push({face,start,side,denominator,distance});
+    }
+   }
+   // The strip can meet the owner boundary before its geometric endpoint.
+   // Keep the next stop even when it lies at or just inside that endpoint.
+   const ownerExit=hits.reduce((exit,hit)=>hit.face===t?Math.max(exit,hit.distance):exit,-Infinity);
+   const first=Number.isFinite(ownerExit)?Math.min(0,ownerExit):0;
+   const contacts=hits.filter(hit=>hit.distance>first+1e-6);
+   const contact=grayExtensionStop(contacts,steps[index],extensionLimits(k),index);
+   if(!contact)return [from,to];
+   return [from,to].map(point=>paperAdd(point,direction,Math.max(0,cross(paperSub(contact.start,point),contact.side)/contact.denominator)));
+  };
+  if(steps[0])[strip[0],strip[3]]=reach(strip[0],strip[3],-1,0);
+  if(steps[1])[strip[1],strip[2]]=reach(strip[1],strip[2],1,1);
+  return strip;
+ }
+ function innerGrayParts(a,b,inside,width,t,key){
+  const steps=extendFor(key),faces=steps?joinedBlock(t):[t];
+  const parts=splitGrayStrip(extendedGrayStrip(a,b,inside,width,t,key),t,a,b,faces,fin,faceBounds);
+  return parts.filter(({part})=>part==='base'||steps?.[Number(part[0])]);
+ }
+ const outerJointParts=new Map(),outerObstacles=new Map();
+ const tabPieces=[...tabs.values()].flatMap(tab=>tab.parts);
+ const paperPolygons=fin.concat(tabPieces),paperBounds=faceBounds.concat(tabPieces.map(grayPolygonBounds));
+ const polygonEdges=polygon=>polygon.map((point,i)=>[point,polygon[(i+1)%polygon.length]]);
+ function obstaclesForPage(top){
+  if(!outerObstacles.has(top)){
+   const bottom=top+PH;
+   const sheet=[[0,top],[PW,top],[PW,bottom],[0,bottom]];
+   const faces=[];
+   for(let i=0;i<paperBounds.length;i++){
+    if(i<n&&isid[i]<0)continue;
+    const [x0,y0,x1,y1]=paperBounds[i];
+    if(x1>0&&x0<PW&&y1>top&&y0<bottom)faces.push(i);
+   }
+   const edges=polygonEdges(sheet);
+   for(const tab of tabs.values()){
+    const [x0,y0,x1,y1]=grayPolygonBounds(tab.q);
+    if(x1>0&&x0<PW&&y1>top&&y0<bottom)edges.push(...polygonEdges(tab.q));
+   }
+   outerObstacles.set(top,{faces,edges});
+  }
+  return outerObstacles.get(top);
+ }
+ for(const mark of [...jointMarks.sides.values(),...jointMarks.omittedSides.values()]){
+  if(!mark.outside)continue;
+  const {t,c,depth}=mark,triangle=fin[t],a=triangle[c],b=triangle[(c+1)%3],key=ekey(T[t][c],T[t][(c+1)%3]);
+  const lines=[],edges=[];
+  const island=u.islands[isid[t]];
+  for(const face of island.tris)for(let i=0;i<3;i++){
+   const j=(i+1)%3,p=fin[face][i],q=fin[face][j];
+   const edge=ekey(T[face][i],T[face][j]);
+   if(u.joined.has(edge)){
+    const other=u.em.get(edge)?.find(([id])=>id!==face)?.[0];
+    if(other===undefined||!hasFold(u,face,other))continue;
+   }
+   const line=[p,q];
+   edges.push(line);
+   if(line.some(point=>[a,b].some(end=>Math.hypot(...paperSub(point,end))<1e-6)))lines.push(line);
+  }
+  const stride=PH+gap,top=Math.max(0,Math.floor((a[1]+b[1])/2/stride))*stride;
+  const {faces,edges:obstacles}=obstaclesForPage(top);
+  const base=grayEdgeStrip(a,b,triangle[(c+2)%3],0,depth);
+  const dividers=[];
+  const extended=extendOuterJointStrip(base,a,b,extendFor(key),edges,lines,extensionLimits(key),obstacles,[PW,top,PH],dividers);
+  const strip=clipGrayStripToSheet(extended,PW,top,PH);
+  outerJointParts.set(mark,splitOuterJointParts(strip,t,a,b,dividers,faces,paperPolygons,paperBounds));
+ }
  /* khung bao: các trang + mọi mảnh (mảnh có thể bị kéo ra ngoài giấy) */
  let bx0=0,by0=0,bx1=PW,by1=0;const ib=u.islands.map(()=>[1e300,1e300,-1e300,-1e300]);
  T.forEach((t,i)=>{if(isid[i]<0)return;const b=ib[isid[i]];fin[i].forEach(p=>{if(p[0]<b[0])b[0]=p[0];if(p[1]<b[1])b[1]=p[1];if(p[0]>b[2])b[2]=p[0];if(p[1]>b[3])b[3]=p[1]})});
  for(const tab of tabs.values()){const b=ib[tab.id];for(const p of tab.q){b[0]=Math.min(b[0],p[0]);b[1]=Math.min(b[1],p[1]);b[2]=Math.max(b[2],p[0]);b[3]=Math.max(b[3],p[1])}}
 
+ for(const [mark,parts] of outerJointParts){
+  const box=ib[isid[mark.t]];
+  for(const {polygons} of parts)for(const polygon of polygons){
+   const [x0,y0,x1,y1]=grayPolygonBounds(polygon);
+   box[0]=Math.min(box[0],x0);box[1]=Math.min(box[1],y0);box[2]=Math.max(box[2],x1);box[3]=Math.max(box[3],y1);
+  }
+ }
  const paperPages=Math.max(1,Math.floor(Math.max(0,...ib.map(b=>b[3]))/(PH+gap))+1);
  for(const [t,o0] of pieceNames){if(isid[t]<0)continue;let o=o0,p=namePosition(t,o,fin),b=ib[isid[t]],ctx=document.createElement('canvas').getContext('2d');
   const measure=()=>{ctx.font=`${o.bold?'bold':'normal'} ${o.size*10}px sans-serif`;const w=ctx.measureText(o.text).width/20+o.size*.25,h=o.size*.9,ang=p.angle*Math.PI/180;return [Math.abs(Math.cos(ang))*w+Math.abs(Math.sin(ang))*h,Math.abs(Math.sin(ang))*w+Math.abs(Math.cos(ang))*h]};
@@ -1400,43 +1794,6 @@ function layoutAndRender(only2D=false){
  const mid3=(t,c)=>{const a=V[T[t][c]],b=V[T[t][(c+1)%3]];return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]};
  const cen3=t=>{const q=T[t].map(i=>V[i]);return[0,1,2].map(d=>(q[0][d]+q[1][d]+q[2][d])/3)};
  const isConvexFold=(t,c,other)=>paperDot(u.N[t],paperSub(cen3(other),mid3(t,c)))<0;
- const extendFor=k=>grayExtendEdges.get(k)||0,blockMemo=new Map(),joinedBlock=t=>{
-  // Fold lines lie inside the paper outline. Follow joined faces up to cut edges.
-  if(blockMemo.has(t))return blockMemo.get(t);
-  const seen=new Set([t]),queue=[t];
-  for(let i=0;i<queue.length;i++){const x=queue[i];for(let c=0;c<3;c++){
-   const k=ekey(T[x][c],T[x][(c+1)%3]),l=u.em.get(k);if(!l||l.length!==2||!u.joined.has(k))continue;
-   const o=l[0][0]===x?l[1][0]:l[0][0];if(seen.has(o)||isid[o]!==isid[t])continue;seen.add(o);queue.push(o);
-  }}
-  const result=[...seen];for(const face of result)blockMemo.set(face,result);return result;
- },grayFaces=(t,c,k)=>extendFor(k)?joinedBlock(t):[t],minFoldWidth=$('foldGuideMinWidth').valueAsNumber,faceBounds=paperThickness>0||forcedGrayEdges.size?fin.map(grayPolygonBounds):[];
- function extendedGrayStrip(a,b,inside,width,t,k){
-  const directions=extendFor(k);
-  if(!directions)return grayEdgeStrip(a,b,inside,width);
-  const strip=grayEdgeStrip(a,b,inside,width);
-  if(!strip.length)return strip;
-  const edge=paperSub(b,a),length=Math.hypot(...edge),unit=edge.map(value=>value/length);
-  const cross=(v,w)=>v[0]*w[1]-v[1]*w[0];
-  const reach=(from,to,sign)=>{
-   const origin=paperAdd(from,paperSub(to,from),.5),direction=unit.map(value=>value*sign);
-   let closest=Infinity,contact=null;
-   for(const face of joinedBlock(t)){
-    const triangle=fin[face];
-    for(let i=0;i<3;i++){
-     const start=triangle[i],side=paperSub(triangle[(i+1)%3],start);
-     const denominator=cross(direction,side);
-     if(Math.abs(denominator)<1e-8)continue;
-     const delta=paperSub(start,origin),distance=cross(delta,side)/denominator,along=cross(delta,direction)/denominator;
-     if(distance>1e-6&&distance<closest&&along>=-1e-7&&along<=1+1e-7){closest=distance;contact={start,side,denominator};}
-    }
-   }
-   if(!contact)return [from,to];
-   return [from,to].map(point=>paperAdd(point,direction,Math.max(0,cross(paperSub(contact.start,point),contact.side)/contact.denominator)));
-  };
-  if(directions&1)[strip[0],strip[3]]=reach(strip[0],strip[3],-1);
-  if(directions&2)[strip[1],strip[2]]=reach(strip[1],strip[2],1);
-  return strip;
- }
  function addFoldAllowance(gi,key,pair,convex){
   const preferred=preferredFoldAllowances.get(key),[t,c]=pair.find(([face])=>face===preferred)||pair[0];
   const [fixed]=pair.find(([face])=>face!==t);
@@ -1458,7 +1815,7 @@ function layoutAndRender(only2D=false){
   const wholeOmitted=omittedGrayEdges.has(key),omitted=omittedGrayParts.get(key);
   const visible=automaticWidth+1e-6>=minFoldWidth||forced;
   if(!visible&&!wholeOmitted&&!omitted?.size)return;
-  const split=splitGrayStrip(extendedGrayStrip(a,b,paper[(c+2)%3],width,t,key),t,a,b,grayFaces(t,c,key),fin,faceBounds);
+  const split=innerGrayParts(a,b,paper[(c+2)%3],width,t,key);
   if(wholeOmitted){
    gi.omittedParts.push({key,owner:t,polygons:split.flatMap(part=>part.polygons)});return;
   }
@@ -1509,9 +1866,9 @@ function layoutAndRender(only2D=false){
     else Gi.c.push(line('#111',.4));
    }
    const omittedMark=jointMarks.omittedSides.get(k);
-   const jointParts=depth=>splitGrayStrip(extendedGrayStrip(P,Q,fin[ti][(c+2)%3],depth,ti,k),ti,P,Q,grayFaces(ti,c,k),fin,faceBounds);
-   if(omittedMark?.t===ti)Gi.omittedParts.push({key:k,owner:ti,polygons:jointParts(omittedMark.depth).flatMap(part=>part.polygons)});
-   if(mark)for(const part of jointParts(mark.depth)){
+   const jointParts=side=>outerJointParts.get(side)??innerGrayParts(P,Q,fin[ti][(c+2)%3],side.depth,ti,k);
+   if(omittedMark?.t===ti)Gi.omittedParts.push({key:k,owner:ti,polygons:jointParts(omittedMark).flatMap(part=>part.polygons)});
+   if(mark)for(const part of jointParts(mark)){
     if(erasedGrayParts.get(k)?.has(part.part))continue;
     if(omittedGrayParts.get(k)?.has(part.part)){Gi.omittedParts.push({key:k,owner:ti,part:part.part,polygons:part.polygons});continue}
     Gi.jointRegions.push({key:k,t:ti,owner:ti,part:part.part,polygons:part.polygons});
@@ -1523,7 +1880,8 @@ function layoutAndRender(only2D=false){
    if(l.length===2){let id=ids.get(k);if(!id)ids.set(k,id=ids.size+1);if(!showL)continue;
     const mx=(P[0]+Q[0])/2,my=(P[1]+Q[1])/2,cx=(fin[ti][0][0]+fin[ti][1][0]+fin[ti][2][0])/3,cy=(fin[ti][0][1]+fin[ti][1][1]+fin[ti][2][1])/3,dx=mx-cx,dy=my-cy,dl=Math.hypot(dx,dy)||1;
     const L=Math.hypot(Q[0]-P[0],Q[1]-P[1])||1;let nx=-(Q[1]-P[1])/L,ny=(Q[0]-P[0])/L;if(nx*dx+ny*dy<0){nx=-nx;ny=-ny}
-    const alt=Math.abs((fin[ti][(c+2)%3][0]-mx)*nx+(fin[ti][(c+2)%3][1]-my)*ny),offset=labelSide==='inside'?-(Math.min(fs*.5+.35,(alt-(mark?.depth||0))*.45)+(mark?.depth||0)):owns?Math.min(fs*.8,tab.h*.5):fs*.8;
+    const clearance=mark&&!mark.outside?mark.depth:0;
+    const alt=Math.abs((fin[ti][(c+2)%3][0]-mx)*nx+(fin[ti][(c+2)%3][1]-my)*ny),offset=labelSide==='inside'?-(Math.min(fs*.5+.35,(alt-clearance)*.45)+clearance):owns?Math.min(fs*.8,tab.h*.5):fs*.8+(mark?.outside?mark.depth:0);
     const tx=mx+nx*offset,ty=my+ny*offset;
     let angle=Math.atan2(Q[1]-P[1],Q[0]-P[0])*180/Math.PI;
     // In SVG the top of a glyph points along (sin(angle), -cos(angle)).
@@ -1567,11 +1925,12 @@ function layoutAndRender(only2D=false){
  };
  renderPrintSVG=()=>{
   const mode=$('printColorMode').value,color=mode==='custom'?$('printCustomColor').value:null;
-  return head+buildCore(mode!=='custom',false,false,mode==='texture',color).map(s=>s+'</g>').join('')+'</svg>';
+  return head+buildCore(mode!=='custom',false,false,mode==='texture',color).map(s=>s+'</g>').join('')+pageNumbers+'</svg>';
  };
+ const pageNumbers=Array.from({length:pages},(_,index)=>pageNumberSVG(index,pages,PW/2,index*(PH+gap)+PH-2.5)).join('');
  const core=buildCore(vopt.objectColor,vopt.color,true);
  $('grayOmissionLegend').hidden=!GI.some(group=>group.omittedParts.length);
- $('net').innerHTML=head+safeGuides+core.map((s,i)=>s+GI[i].h.join('')+GI[i].h.map(h=>h.replace(/class="(hit|erase-hit)"/,'class="edge-highlight $1-highlight" vector-effect="non-scaling-stroke"').replace(/stroke-width="[^"]+"/,'stroke-width="3"')).join('')+'</g>').join('')+'</svg>';
+ $('net').innerHTML=head+safeGuides+core.map((s,i)=>s+GI[i].h.join('')+GI[i].h.map(h=>h.replace(/class="(hit|erase-hit)"/,'class="edge-highlight $1-highlight" vector-effect="non-scaling-stroke"').replace(/stroke-width="[^"]+"/,'stroke-width="3"')).join('')+'</g>').join('')+pageNumbers+'</svg>';
  for(const el of $('net').querySelectorAll('.glue-tab')){const k=el.dataset.tab,t=+el.dataset.tri,l=u.em.get(k);if(l?.some(([i])=>i!==t&&tabs.has(k+':'+i))){el.classList.add('double-tab');const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent='Cả hai cạnh đều có tai dán · Chuột phải để xóa một tai';el.append(title)}}
  if(!keepView||!view)fitView();keepView=false;applyView();
  status(`Tam giác: ${n-deletedTris.size} · Đỉnh: ${V.length}\nMảnh: ${u.islands.length} · Trang: ${pages} (${PW}×${PH} mm)\nCạnh cắt: ${cutN}`+(manualCuts.size+manualJoins.size?` · sửa tay: ${manualCuts.size} cắt, ${manualJoins.size} nối`:'')+(depth?` · Tai dán: ${tabs.size} (${[...tabs.values()].filter(t=>t.adaptive).length} thích ứng)`:'')+(missing?`\n⚠ ${missing} cạnh ghép không đủ chỗ đặt tai dán. Không còn khoảng trống có thể gắn tai; hãy di chuyển hoặc sắp xếp lại mảnh.`:'')+(missingExtra?`\n⚠ ${missingExtra} tai đối diện không đủ chỗ đặt.`:'')+(big?`\n⚠ ${big} mảnh lớn hơn khổ giấy, hãy giảm kích thước hoặc chọn khổ lớn hơn.`:''));
@@ -1707,7 +2066,7 @@ function updateTipLayout(old,cut,depth){
  })));
  const identity=value=>value,owner=(t,k)=>allEdges.get(k)?.find(([i])=>origins[i]===t)?.[0];
  const mapParts=parts=>new Set([...parts].flatMap(part=>{
-  if(part==='base')return [part];
+  if(part==='base'||part.startsWith('outer:'))return [part];
   const [side,t]=part.split(':'),mapped=oldToNew.get(Number(t));
   return mapped===undefined?[]:[side+':'+mapped];
  }));
@@ -1716,9 +2075,13 @@ function updateTipLayout(old,cut,depth){
   u:{...oldUnfold,...geometryInfo(next,em),em,joined,tree,adj,isl,islands,colors,pos},
   c:mapEdges(manualCuts),j:mapEdges(manualJoins),labels:mapValues(edgeLabels,identity),hidden:new Set([...hiddenLines].flatMap(k=>[...(nextEdge.get(k)||[])])),
   doubleTabs:mapEdges(doubleTabs),preferredTabs:mapValues(preferredTabs,owner),forcedTabOwners:mapValues(forcedTabOwners,owner),
-  preferredJointMarks:mapValues(preferredJointMarks,owner,false),preferredFoldAllowances:mapValues(preferredFoldAllowances,owner),
+  preferredJointMarks:mapValues(preferredJointMarks,owner,false),outerJointGray:mapEdges(outerJointGray),preferredFoldAllowances:mapValues(preferredFoldAllowances,owner),
   omittedGrayEdges:mapEdges(omittedGrayEdges,false),forcedGrayEdges:mapEdges(forcedGrayEdges,false),erasedGrayEdges:mapEdges(erasedGrayEdges,false),
   omittedGrayParts:mapValues(omittedGrayParts,mapParts,false),erasedGrayParts:mapValues(erasedGrayParts,mapParts,false),grayExtendEdges:mapValues(grayExtendEdges,identity,false),
+  tabShapes:new Map([...tabShapes].flatMap(([side,shape])=>{
+   const [key,t]=side.split(':');
+   return [...(nextEdge.get(key)||[])].flatMap(k=>{const mapped=owner(Number(t),k);return mapped===undefined?[]:[[k+':'+mapped,shape]];});
+  })),
   removedTabs:mapEdges(removedTabs),names:new Map([...pieceNames].map(([t,name])=>[oldToNew.get(t),name])),
   layout:{...oldLayout,n:next.T.length,fin,isid:isl,srcPos:pos.slice(),S:(S*next.ext)/next.ext}
  };
@@ -2207,6 +2570,57 @@ function bindFaceSplit(canvas){
   catch(error){say(error.message);}
  };
 }
+function bindOrbitPivot(canvas,scene){
+ const toggle=$('showOrbitPivot'),marker=document.createElement('span');
+ marker.id='orbitPivotMarker';marker.hidden=true;marker.setAttribute('aria-hidden','true');
+ $('view').append(marker);toggle.disabled=false;
+ const handle=new THREE.Object3D(),projected=new THREE.Vector3(),delta=new THREE.Vector3();
+ const control=THREE.TransformControls?new THREE.TransformControls(R3.cam,canvas):null;
+ let axes=false,suppressClick=false;
+ const canEdit=()=>normalMode()&&!$('settingsDialog').open&&!componentMode&&$('referenceWorkspace').hidden&&!R3.faceSplitActive?.()&&$('cutTip').getAttribute('aria-pressed')!=='true'&&!$('resizeDialog').open;
+ function sync(){
+  const visible=toggle.checked;
+  if(axes&&!canEdit()&&!control?.dragging)axes=false;
+  if(control){
+   if(!control.dragging)handle.position.copy(R3.ctl.target);
+   const enabled=visible&&axes;
+   if(control.visible!==enabled){control.enabled=enabled;control.visible=enabled;control.axis=null;}
+  }
+  projected.copy(control?.dragging?handle.position:R3.ctl.target).project(R3.cam);
+  marker.hidden=!visible||Math.max(Math.abs(projected.x),Math.abs(projected.y),Math.abs(projected.z))>1;
+  if(!marker.hidden){marker.style.left=(projected.x+1)*50+'%';marker.style.top=(1-projected.y)*50+'%';}
+ }
+ R3.updateOrbitPivot=sync;
+ R3.orbitPivotClickBlocked=()=>!!control&&(control.dragging||suppressClick);
+ toggle.onchange=()=>{if(!toggle.checked)axes=false;sync();};
+ if(!control)return null;
+ control.setMode('translate');control.setSpace('world');control.setSize(.65);
+ for(const group of [control._gizmo.gizmo.translate,control._gizmo.picker.translate]){
+  for(const child of group.children.slice())if(!['X','Y','Z'].includes(child.name))group.remove(child);
+ }
+ scene.add(handle,control);control.attach(handle);control.visible=false;control.enabled=false;
+ control.addEventListener('dragging-changed',()=>{
+  R3.ctl.enabled=!control.dragging;
+  if(control.dragging){suppressClick=true;return;}
+  setTimeout(()=>{suppressClick=false;},0);
+  delta.copy(handle.position).sub(R3.ctl.target);
+  R3.cam.position.add(delta);R3.ctl.target.copy(handle.position);
+  R3.ctl.update();R3.cam.updateMatrixWorld();
+ });
+ canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==0||!control.enabled||control.dragging)return;
+  const rect=canvas.getBoundingClientRect();
+  control.updateMatrixWorld(true);
+  control.pointerHover({x:(event.clientX-rect.left)/rect.width*2-1,y:1-(event.clientY-rect.top)/rect.height*2});
+  if(control.axis){R3.ctl.enabled=false;queueMicrotask(()=>{if(!control.dragging)R3.ctl.enabled=true;});}
+ },true);
+ canvas.addEventListener('pointercancel',()=>{if(control.dragging)control.pointerUp({button:0});});
+ canvas.addEventListener('dblclick',event=>{
+  if(event.button!==0||!toggle.checked||!canEdit()||control.dragging)return;
+  axes=!axes;sync();
+ });
+ return control;
+}
 function init3d(){
  if(!window.THREE||!THREE.TrackballControls){$('viewError').textContent='Không tải được thư viện 3D. Hãy kiểm tra kết nối Internet rồi tải lại trang. Bản trải 2D vẫn dùng được.';$('viewError').hidden=false;return;}
  const el=$('view'),r=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -2268,11 +2682,12 @@ function init3d(){
   }
  }
  R3={grp,guides,cam,ctl,dom:r.domElement,ambient,light:dl,shadowMap:r.shadowMap};
- (function loop(){requestAnimationFrame(loop);if(ctl.enabled)ctl.update();syncViewLight();renderView();positionAxisLabels();positionReferenceLabels()})();
+ (function loop(){requestAnimationFrame(loop);if(ctl.enabled)ctl.update();syncViewLight();renderView();positionAxisLabels();positionReferenceLabels();R3.updateOrbitPivot?.()})();
  $('rst').disabled=false;$('rst').onclick=fitReferenceView;
  bindTipCut(r.domElement);bindFaceSplit(r.domElement);bindReferenceDrag(r.domElement);bindComponentTools(r.domElement);
  R3.viewAxis='Z';R3.orthoHeight=3;
  R3.updateProjection=updateProjection;
+ const pivot=bindOrbitPivot(r.domElement,sc);
  const perspectiveTarget=new THREE.Vector3();
  const projectionButtons=[...$('projectionControls').querySelectorAll('button')];
  R3.setProjection=(mode,axis=R3.viewAxis)=>{
@@ -2282,6 +2697,7 @@ function init3d(){
   if(!ortho&&cam.isOrthographicCamera)ctl.target.copy(perspectiveTarget);
   cam=ortho?orthographic:perspective;R3.cam=cam;R3.viewAxis=axis;ctl.object=cam;ctl.noRotate=ortho;
   for(const control of R3.componentControls||[])control.camera=cam;
+  if(pivot)pivot.camera=cam;
   updateProjection();
   if(ortho)fitReferenceView();else{ctl.maxDistance=Math.min(cam.far*.7,Math.max(14,cam.position.distanceTo(ctl.target)*2));ctl.update();}
   for(const button of projectionButtons){
@@ -2292,24 +2708,18 @@ function init3d(){
  for(const button of projectionButtons){
   button.disabled=false;
   button.onclick=()=>{
-   if(R3.tipDragging||R3.componentControls?.some(control=>control.dragging))return;
+   if(R3.tipDragging||pivot?.dragging||R3.componentControls?.some(control=>control.dragging))return;
    R3.setProjection(button.dataset.projection||'2d',button.dataset.viewAxis||R3.viewAxis);
   };
  }
- let orbitPress=null,orthoPress=null;
+ let orthoPress=null;
  const orthoOffset=new THREE.Vector3(),horizontalAxis=new THREE.Vector3(),verticalAxis=new THREE.Vector3();
- function centerOrbit(){
-  if(!ctl.noRotate&&ctl.target.lengthSq()>0){ctl.target.set(0,0,0);ctl.update();}
- }
- r.domElement.addEventListener('touchmove',event=>{
-  if(ctl.enabled&&event.touches.length===1)centerOrbit();
- },true);
  r.domElement.addEventListener('pointerdown',event=>{
   if(event.button!==0||!ctl.enabled)return;
   if(cam.isOrthographicCamera){
    if(event.pointerType==='touch'&&!event.isPrimary){orthoPress=null;return;}
    orthoPress={pointer:event.pointerId,x:event.clientX,y:event.clientY,started:false};
-  }else if(event.pointerType!=='touch')orbitPress={pointer:event.pointerId,x:event.clientX,y:event.clientY};
+  }
  });
  document.addEventListener('pointermove',event=>{
   if(orthoPress?.pointer===event.pointerId&&cam.isOrthographicCamera&&ctl.enabled){
@@ -2323,15 +2733,9 @@ function init3d(){
    cam.position.copy(ctl.target).add(orthoOffset);
    cam.up.applyAxisAngle(verticalAxis,yaw).applyAxisAngle(horizontalAxis,pitch);
    ctl.update();cam.updateMatrixWorld();
-   return;
   }
-  if(orbitPress?.pointer!==event.pointerId||!ctl.enabled)return;
-  if(Math.hypot(event.clientX-orbitPress.x,event.clientY-orbitPress.y)<=3)return;
-  orbitPress=null;
-  centerOrbit();
  },true);
  for(const type of ['pointerup','pointercancel'])document.addEventListener(type,event=>{
-  if(orbitPress?.pointer===event.pointerId)orbitPress=null;
   if(orthoPress?.pointer===event.pointerId)orthoPress=null;
  },true);
  const rc=new THREE.Raycaster(),dn={x:0,y:0};
@@ -2350,7 +2754,7 @@ function init3d(){
  });
  r.domElement.addEventListener('pointerleave',()=>{hp=null;if(triMode)setTriHover(-1);if(editMode||eraseMode)setHover(null)});
  r.domElement.addEventListener('pointerup',e=>{
-  if(componentMode||R3.faceSplitActive?.()||e.button!==0||!R3.mesh||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>5)return;
+  if($('settingsDialog').open||R3.orbitPivotClickBlocked?.()||componentMode||R3.faceSplitActive?.()||e.button!==0||!R3.mesh||Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>5)return;
   const b=r.domElement.getBoundingClientRect();
   rc.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-((e.clientY-b.top)/b.height*2-1)},cam);
   const h=rc.intersectObject(R3.mesh)[0];
@@ -2570,11 +2974,11 @@ function select(id,scroll){
  else{selIsl=id===selIsl?-1:id;applySel();}
  if(scroll&&selIsl>=0){const p=$('net').querySelector('polygon.sel');if(p)p.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'})}
 }
-function resetCuts(){moveSelection.clear();manualCuts.clear();manualJoins.clear();edgeLabels.clear();hiddenLines.clear();doubleTabs.clear();preferredTabs.clear();forcedTabOwners.clear();preferredJointMarks.clear();preferredFoldAllowances.clear();omittedGrayEdges.clear();forcedGrayEdges.clear();omittedGrayParts.clear();erasedGrayEdges.clear();erasedGrayParts.clear();grayExtendEdges.clear();removedTabs.clear();cutStack.length=0;redoStack.length=0}
+function resetCuts(){moveSelection.clear();manualCuts.clear();manualJoins.clear();edgeLabels.clear();hiddenLines.clear();doubleTabs.clear();preferredTabs.clear();forcedTabOwners.clear();preferredJointMarks.clear();outerJointGray.clear();preferredFoldAllowances.clear();omittedGrayEdges.clear();forcedGrayEdges.clear();omittedGrayParts.clear();erasedGrayEdges.clear();erasedGrayParts.clear();grayExtendEdges.clear();removedTabs.clear();tabShapes.clear();cutStack.length=0;redoStack.length=0}
 /* Snapshots retain the actual unfolded graph and the paper positions, not just edit hints. */
-const snap=()=>({mesh,componentTransforms:new Map(componentTransforms),size:$('size').value,deleted:new Set(deletedTris),u:unf,c:new Set(manualCuts),j:new Set(manualJoins),labels:new Map(edgeLabels),hidden:new Set(hiddenLines),doubleTabs:new Set(doubleTabs),preferredTabs:new Map(preferredTabs),forcedTabOwners:new Map(forcedTabOwners),preferredJointMarks:new Map(preferredJointMarks),preferredFoldAllowances:new Map(preferredFoldAllowances),omittedGrayEdges:new Set(omittedGrayEdges),forcedGrayEdges:new Set(forcedGrayEdges),omittedGrayParts:new Map(omittedGrayParts),erasedGrayEdges:new Set(erasedGrayEdges),erasedGrayParts:new Map(erasedGrayParts),grayExtendEdges:new Map(grayExtendEdges),removedTabs:new Set(removedTabs),names:new Map(pieceNames),layout:lay&&{...lay,fin:lay.fin.slice()}});
-function restore(s){moveSelection.clear();if(s.componentTransforms)componentTransforms=new Map(s.componentTransforms);if(s.mesh)mesh=s.mesh;if(s.size!==undefined)$('size').value=s.size;if($('nameDialog').open)$('nameDialog').close();deletedTris=new Set(s.deleted||[]);unf=s.u;manualCuts=new Set(s.c);manualJoins=new Set(s.j);edgeLabels=new Map(s.labels);hiddenLines=new Set(s.hidden);doubleTabs=new Set(s.doubleTabs);preferredTabs=new Map(s.preferredTabs||[]);forcedTabOwners=new Map(s.forcedTabOwners||[]);preferredJointMarks=new Map(s.preferredJointMarks||[]);preferredFoldAllowances=new Map(s.preferredFoldAllowances||[]);omittedGrayEdges=new Set(s.omittedGrayEdges||[]);forcedGrayEdges=new Set(s.forcedGrayEdges||[]);omittedGrayParts=new Map(s.omittedGrayParts||[]);erasedGrayEdges=new Set(s.erasedGrayEdges||[]);erasedGrayParts=new Map(s.erasedGrayParts||[]);grayExtendEdges=new Map(s.grayExtendEdges||[]);removedTabs=new Set(s.removedTabs||[]);pieceNames=new Map(s.names||[]);lay=s.layout&&{...s.layout,fin:s.layout.fin.slice()};selIsl=-1;keepView=true;keepLay=true;layoutAndRender()}
-const hintText=()=>triMode?'Rê chuột để highlight tam giác và tai dán liên quan; bấm để xóa.':eraseMode?'Bấm đường cạnh hoặc nếp gấp để xóa nét. Không thay đổi hình dạng mảnh.':editMode?'Đỏ = cắt, xanh lá = nối. Ưu tiên mặt trên; rê vào khe để chọn cặp cạnh. Không tự nối mảnh khác.':moveMode?'Shift + kéo: chọn vùng · Ctrl/⌘ + nhấp: chọn từng mảnh · Kéo mảnh đã chọn để di chuyển cả nhóm.':'Q: Normal · W: Move · E: Cut/Join · R: Xóa tris · T: Resize · F: Sắp xếp · C: Cắt chóp 3D';
+const snap=()=>({mesh,componentTransforms:new Map(componentTransforms),size:$('size').value,deleted:new Set(deletedTris),u:unf,c:new Set(manualCuts),j:new Set(manualJoins),labels:new Map(edgeLabels),hidden:new Set(hiddenLines),doubleTabs:new Set(doubleTabs),preferredTabs:new Map(preferredTabs),forcedTabOwners:new Map(forcedTabOwners),preferredJointMarks:new Map(preferredJointMarks),outerJointGray:new Set(outerJointGray),preferredFoldAllowances:new Map(preferredFoldAllowances),omittedGrayEdges:new Set(omittedGrayEdges),forcedGrayEdges:new Set(forcedGrayEdges),omittedGrayParts:new Map(omittedGrayParts),erasedGrayEdges:new Set(erasedGrayEdges),erasedGrayParts:new Map(erasedGrayParts),grayExtendEdges:new Map(grayExtendEdges),removedTabs:new Set(removedTabs),tabShapes:new Map(tabShapes),names:new Map(pieceNames),layout:lay&&{...lay,fin:lay.fin.slice()}});
+function restore(s){moveSelection.clear();if(s.componentTransforms)componentTransforms=new Map(s.componentTransforms);if(s.mesh)mesh=s.mesh;if(s.size!==undefined)$('size').value=s.size;if($('nameDialog').open)$('nameDialog').close();deletedTris=new Set(s.deleted||[]);unf=s.u;manualCuts=new Set(s.c);manualJoins=new Set(s.j);edgeLabels=new Map(s.labels);hiddenLines=new Set(s.hidden);doubleTabs=new Set(s.doubleTabs);preferredTabs=new Map(s.preferredTabs||[]);forcedTabOwners=new Map(s.forcedTabOwners||[]);preferredJointMarks=new Map(s.preferredJointMarks||[]);outerJointGray=new Set(s.outerJointGray||[]);preferredFoldAllowances=new Map(s.preferredFoldAllowances||[]);omittedGrayEdges=new Set(s.omittedGrayEdges||[]);forcedGrayEdges=new Set(s.forcedGrayEdges||[]);omittedGrayParts=new Map(s.omittedGrayParts||[]);erasedGrayEdges=new Set(s.erasedGrayEdges||[]);erasedGrayParts=new Map(s.erasedGrayParts||[]);grayExtendEdges=new Map(s.grayExtendEdges||[]);removedTabs=new Set(s.removedTabs||[]);tabShapes=new Map(s.tabShapes||[]);pieceNames=new Map(s.names||[]);lay=s.layout&&{...s.layout,fin:s.layout.fin.slice()};selIsl=-1;keepView=true;keepLay=true;layoutAndRender()}
+const hintText=()=>tabEditMode?'Chọn tai dán rồi kéo đỉnh. Nhấp đúp đỉnh gốc để nhập khoảng lùi. Shift: theo cạnh đáy · Ctrl/⌘: theo cạnh bên · Hai đỉnh gốc bám cạnh gập.':triMode?'Rê chuột để highlight tam giác và tai dán liên quan; bấm để xóa.':eraseMode?'Bấm đường cạnh hoặc nếp gấp để xóa nét. Không thay đổi hình dạng mảnh.':editMode?'Đỏ = cắt, xanh lá = nối. Ưu tiên mặt trên; rê vào khe để chọn cặp cạnh. Không tự nối mảnh khác.':moveMode?'Shift + kéo: chọn vùng · Ctrl/⌘ + nhấp: chọn từng mảnh · Kéo mảnh đã chọn để di chuyển cả nhóm.':'Q: Normal · W: Move · E: Cut/Join · R: Xóa tris · T: Resize · F: Sắp xếp · C: Cắt chóp 3D';
 let toastT;
 function say(m){const h=$('edhint');h.textContent=m;h.style.color='var(--acc)';clearTimeout(toastT);toastT=setTimeout(()=>{h.style.color='';h.textContent=hintText()},3500)}
 /* Only use edges that are currently joined. Never revisit the original spanning tree. */
@@ -2679,6 +3083,11 @@ document.addEventListener('keydown',e=>{
  if(e.defaultPrevented||e.isComposing||!(e.ctrlKey||e.metaKey)||e.altKey)return;
  if($('unfoldConfirmDialog').open){e.preventDefault();return}
  const key=e.key.toLowerCase();
+ if($('settingsDialog').open){
+  if(key===','&&!e.shiftKey){e.preventDefault();if(!e.repeat)$('settingsBtn').click();}
+  else if(!e.target.closest?.('input,textarea,select,[role="textbox"]')&&['z','y','o','i','a','e','p','s'].includes(key))e.preventDefault();
+  return;
+ }
  const target=e.target,typing=target instanceof Element&&(target.closest('input,textarea,select,[role="textbox"]')||target.isContentEditable);
  if(!typing&&!e.repeat&&key==='v'&&e.shiftKey&&$('assemblyDialog').open){e.preventDefault();$('assemblyExport').click();return;}
  if(!typing&&!e.repeat&&key==='a'&&!e.shiftKey&&!document.querySelector('dialog:modal')){e.preventDefault();$('assemblyBtn').click();return;}
@@ -2697,7 +3106,7 @@ document.addEventListener('keydown',e=>{
 /* Right-click an actual tab to add a second tab to its paired cut edge. */
 let tabMenuTarget=null;
 function closeTabMenu(){ $('tabMenu').hidden=true;tabMenuTarget=null;nameTarget=null }
-const tabActions=['toggleGrayEdge','omitGrayPart','restoreGrayPart','restoreGrayParts','toggleGrayExtend','eraseGrayPart','eraseGrayEdge','moveFoldAllowance','movePaperJointMark','addOtherTab','moveOtherTab','restoreThisTab','removeThisTab','removeOtherTab','removeBothTabs'];
+const tabActions=['toggleGrayEdge','omitGrayPart','restoreGrayPart','restoreGrayParts','toggleGrayExtend','shortenGrayExtend','eraseGrayPart','eraseGrayEdge','moveFoldAllowance','movePaperJointMark','toggleJointGrayInside','applyOtherTabShape','addOtherTab','moveOtherTab','restoreThisTab','removeThisTab','removeOtherTab','removeBothTabs'];
 function graySide(e,k,t){
  const m=$('net').firstElementChild?.getScreenCTM(),pair=unf?.em.get(k)?.find(([i])=>i===t);
  if(!m||!pair||!lay)return 2;
@@ -2715,13 +3124,21 @@ function openTabEdgeMenu(e,k,t,part=null){
  e.preventDefault();e.stopPropagation();tabMenuTarget={k,t,other:other?.[0],part,side:graySide(e,k,lay?.foldAllowanceOwners?.get(k)??lay?.paperJointMarks?.owners.get(k)??t)};nameTarget=null;
  $('setPieceName').hidden=$('deletePieceName').hidden=true;
  const menu=$('tabMenu'),has=renderedTabs.has(k+':'+t),exists=!!other&&renderedTabs.has(k+':'+other[0]);
- const show={addOtherTab:has&&!exists,moveOtherTab:has,restoreThisTab:!has,removeThisTab:has,removeOtherTab:exists,removeBothTabs:has&&exists};
+ const show={applyOtherTabShape:editableTab(renderedTabs.get(k+':'+t)),addOtherTab:has&&!exists,moveOtherTab:has,restoreThisTab:!has,removeThisTab:has,removeOtherTab:exists,removeBothTabs:has&&exists};
  const visible=lay?.grayVisible?.has(k);
+ if(!fold&&other&&unf.isl[t]===unf.isl[other[0]]&&lay.paperJointMarks.edges.has(k)){
+  $('toggleJointGrayInside').textContent=outerJointGray.has(k)?'Chuyển vùng xám vào trong':'Chuyển vùng xám ra ngoài';
+ }
  const grayActions=new Set();
+ if(!fold&&other&&unf.isl[t]===unf.isl[other[0]]&&lay.paperJointMarks.edges.has(k))grayActions.add('toggleJointGrayInside');
  if(visible||canAdd){
   grayActions.add('toggleGrayEdge');
   if(visible||omittedGrayEdges.has(k))grayActions.add('eraseGrayEdge');
-  if(visible){grayActions.add('toggleGrayExtend');$('toggleGrayExtend').textContent=((grayExtendEdges.get(k)||0)&tabMenuTarget.side)?'Bỏ kéo dài đầu này':'Kéo dài đầu này tới cạnh tiếp theo';}
+  if(visible){
+   grayActions.add('toggleGrayExtend');
+   $('toggleGrayExtend').textContent='Kéo dài đầu này tới cạnh tiếp theo';
+   if(grayExtendEdges.get(k)?.[tabMenuTarget.side===1?0:1])grayActions.add('shortenGrayExtend');
+  }
   $('toggleGrayEdge').textContent=visible?'Bỏ toàn bộ vùng xám của cạnh':'Thêm vùng xám';
  }
  const partOmitted=part!==null&&omittedGrayParts.get(k)?.has(part);
@@ -2747,7 +3164,7 @@ function pickTabEdge(e){
 function clearTabHover(){for(const el of $('net').querySelectorAll('.paired-hover'))el.classList.remove('paired-hover')}
 $('net').addEventListener('pointerover',e=>{const tab=e.target.closest?.('.double-tab');if(!tab)return;clearTabHover();for(const el of $('net').querySelectorAll('.double-tab'))if(el.dataset.tab===tab.dataset.tab)el.classList.add('paired-hover')});
 $('net').addEventListener('pointerout',e=>{if(e.target.closest?.('.double-tab'))clearTabHover()});$('net').addEventListener('pointerleave',clearTabHover);
-function normalMode(){return !editMode&&!moveMode&&!eraseMode&&!triMode}
+function normalMode(){return !editMode&&!moveMode&&!eraseMode&&!triMode&&!tabEditMode}
 function openNameMenu(e,g){e.preventDefault();closeTabMenu();nameTarget=+g.dataset.g;const menu=$('tabMenu'),has=namesFor(nameTarget).length>0;
  for(const id of tabActions)$(id).hidden=true;
  $('setPieceName').hidden=false;$('setPieceName').textContent=has?'Sửa tên mảnh':'Đặt tên mảnh';$('deletePieceName').hidden=!has;menu.hidden=false;
@@ -2813,13 +3230,23 @@ $('restoreGrayPart').onclick=()=>changeGrayEdge(({k,part})=>{
  if(remaining.size)omittedGrayParts.set(k,remaining);else omittedGrayParts.delete(k);
 });
 $('restoreGrayParts').onclick=()=>changeGrayEdge(({k})=>omittedGrayParts.delete(k));
-$('toggleGrayExtend').onclick=()=>{
- changeGrayEdge(({k,side})=>{
-  const current=grayExtendEdges.get(k)||0;
-  const next=current^side;
-  if(next)grayExtendEdges.set(k,next);else grayExtendEdges.delete(k);
- });
-};
+function adjustGrayExtension(delta){
+ const target=tabMenuTarget;closeTabMenu();
+ if(!target||!lay?.grayAvailable.has(target.k))return;
+ const {k,side}=target,index=side===1?0:1,previous=grayExtendEdges.get(k);
+ const steps=previous?.slice()||[0,0],before=snap();
+ steps[index]=Math.max(0,steps[index]+delta);
+ if(steps.some(Boolean))grayExtendEdges.set(k,steps);else grayExtendEdges.delete(k);
+ keepLay=true;keepView=true;layoutAndRender(true);
+ if(delta>0&&steps[index]>(lay.grayExtensionLimits.get(k)?.[index]||0)){
+  if(previous)grayExtendEdges.set(k,previous);else grayExtendEdges.delete(k);
+  keepLay=true;keepView=true;layoutAndRender(true);
+  say('Đầu này đã tới cạnh xa nhất có thể kéo dài.');return;
+ }
+ cutStack.push(before);redoStack.length=0;
+}
+$('toggleGrayExtend').onclick=()=>adjustGrayExtension(1);
+$('shortenGrayExtend').onclick=()=>adjustGrayExtension(-1);
 $('eraseGrayPart').onclick=()=>changeGrayEdge(({k,part})=>{
  erasedGrayParts.set(k,new Set([...(erasedGrayParts.get(k)||[]),part]));
  const rest=new Set(omittedGrayParts.get(k)||[]);rest.delete(part);
@@ -2830,7 +3257,7 @@ $('eraseGrayEdge').onclick=()=>changeGrayEdge(({k})=>{
 });
 $('regenGrayRegions').onclick=()=>{
  flushRun();if(!unf)return;
- const overrides=[preferredJointMarks,preferredFoldAllowances,omittedGrayEdges,forcedGrayEdges,omittedGrayParts,erasedGrayEdges,erasedGrayParts,grayExtendEdges];
+ const overrides=[preferredJointMarks,outerJointGray,preferredFoldAllowances,omittedGrayEdges,forcedGrayEdges,omittedGrayParts,erasedGrayEdges,erasedGrayParts,grayExtendEdges];
  if(overrides.some(value=>value.size)){
   cutStack.push(snap());redoStack.length=0;overrides.forEach(value=>value.clear());
  }
@@ -2857,6 +3284,40 @@ $('movePaperJointMark').onclick=()=>{
  say('Đã đổi vùng xám sang cạnh đối diện.');
 };
 $('addOtherTab').onclick=()=>changeTabs('addOther');
+$('toggleJointGrayInside').onclick=()=>{
+ const key=tabMenuTarget?.k;closeTabMenu();
+ if(!key||!lay?.paperJointMarks.edges.has(key))return;
+ const before=snap();
+ if(outerJointGray.has(key))outerJointGray.delete(key);else outerJointGray.add(key);
+ cutStack.push(before);redoStack.length=0;keepLay=true;keepView=true;layoutAndRender(true);
+};
+$('applyOtherTabShape').onclick=()=>{
+ const target=tabMenuTarget;
+ closeTabMenu();
+ if(!target||!unf||!lay)return;
+ const {k,t,other}=target,key=k+':'+t,destination=k+':'+other;
+ const source=renderedTabs.get(key),targetSide=unf.em.get(k)?.find(([id])=>id===other);
+ if(!editableTab(source)||!targetSide)return;
+ const c=targetSide[1],reversed=mesh.T[t][source.c]!==mesh.T[other][c];
+ const points=tabEditorFrame(source).points;
+ const mapped=reversed?points.slice().reverse().map(([x,y])=>[1-x,y]):points;
+ if(reversed)mapped.push(...mapped.splice(0,2));
+ const shape=[mapped[0][0],mapped[1][0],...mapped[2],...mapped[3]];
+ if(!validTabShape(shape))return;
+ const before=snap(),original=JSON.stringify(source.q);
+ tabShapes.set(destination,shape);
+ if(!renderedTabs.has(destination)){
+  preferredTabs.set(k,t);doubleTabs.add(k);
+ }
+ keepLay=true;keepView=true;layoutAndRender(true);
+ const result=renderedTabs.get(destination);
+ const aligned=editableTab(result)&&tabEditorFrame(result).points.every((p,i)=>Math.hypot(...paperSub(p,mapped[i]))<1e-6);
+ if(!aligned||JSON.stringify(renderedTabs.get(key)?.q)!==original){
+  restore(before);say('Không đủ chỗ để áp dụng tai dán ở cạnh đối diện.');return;
+ }
+ cutStack.push(before);redoStack.length=0;
+ say('Đã áp dụng hình dạng tai dán sang cạnh đối diện.');
+};
 $('moveOtherTab').onclick=()=>changeTabs('move');
 $('restoreThisTab').onclick=()=>changeTabs('addThis');
 $('removeThisTab').onclick=()=>changeTabs('removeThis');
@@ -2882,7 +3343,7 @@ document.addEventListener('keydown',e=>{
 },true);
 window.addEventListener('resize',closeTabMenu);window.addEventListener('scroll',closeTabMenu,true);
 $('net').addEventListener('click',e=>{
- if(panMoved||moveMode||e.target.closest?.('.piece-name'))return;
+ if(panMoved||moveMode||tabEditMode||e.target.closest?.('.piece-name'))return;
  if(triMode){const p=top2dFace(e);if(p&&!p.classList.contains('glue-tab'))deleteTriangle(+p.dataset.tri);return}
  if(editMode){const k=pick2dTarget(e);if(k){editEdge(k);return}}
  const eh=e.target.closest&&e.target.closest('.erase-hit');if(eraseMode&&eh){eraseEdge(eh.dataset.k);return}
@@ -2996,12 +3457,13 @@ $('net').addEventListener('pointerleave',()=>{if(triMode)setTriHover(-1);if(edit
 
 /* ---------- 2D zoom / pan ---------- */
 let view=null,netDim={PW:210,H:297,x0:0,y0:0},keepView=false,panMoved=false,lay=null,keepLay=false,moveMode=false,drag=null,moveMarquee=null;
+let tabEditMode=false,selectedTab=null,tabDrag=null;
 let netViewport=null;
 const vh=()=>{const b=$('net');return view.w*(b.clientHeight||1)/(b.clientWidth||1)};
 function applyView(){
  const s=$('net').firstElementChild;if(!s||!view)return;
  const b=$('net');if(b.clientWidth&&b.clientHeight)netViewport={w:b.clientWidth,h:b.clientHeight};
- s.setAttribute('viewBox',`${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${vh().toFixed(2)}`);if(!drag)updateMoveFrame();R3.refreshFaceSplitPaper?.();
+ s.setAttribute('viewBox',`${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${vh().toFixed(2)}`);if(!drag)updateMoveFrame();if(!tabDrag)drawTabEditor();R3.refreshFaceSplitPaper?.();
 }
 function fitView(){
  const b=$('net'),a=(b.clientHeight||1)/(b.clientWidth||1);
@@ -3051,19 +3513,21 @@ new ResizeObserver(()=>{
 }).observe($('net'));
 function setMode(md){
  R3.stopTipCut?.();R3.stopFaceSplit?.();
+ if($('tabSetbackDialog').open)$('tabSetbackDialog').close();
  if($('resizeDialog').open)$('resizeDialog').close();
  if(!$('referenceWorkspace').hidden)closeReferenceList();
- cancelMoveGesture();moveSelection.clear();
+ cancelMoveGesture();moveSelection.clear();tabDrag=null;selectedTab=null;tabEditMode=md==='tab';
  if(nameDrag){const d=nameDrag;d.el.setAttribute('transform',`rotate(${d.orig.angle} ${d.orig.x} ${d.orig.y})`);nameDrag=null}clearTabHover();if($('nameDialog').open)$('nameDialog').close();ptrs.clear();pd=0;panMoved=false;closeTabMenu();selIsl=-1;
  setTriHover(-1);editMode=md==='edit';moveMode=md==='move';eraseMode=md==='erase';triMode=md==='tris';
- const net=$('net');net.classList.toggle('edit',editMode);net.classList.toggle('erase',eraseMode);net.classList.toggle('move',moveMode);net.classList.toggle('tris',triMode);
- for(const[id,on,txt]of[['edt',editMode,'Chế độ sửa'],['erase',eraseMode,'Xóa đường cạnh/nếp gấp'],['mov',moveMode,'Di chuyển mảnh'],['delTri',triMode,'Xóa tam giác']]){const b=$(id);b.setAttribute('aria-pressed',String(on));b.title=txt+({'edt':' (E)','mov':' (W)','delTri':' (R)','erase':' (X)'}[id]||'')+': '+(on?'bật':'tắt')}
+ const net=$('net');net.classList.toggle('edit',editMode);net.classList.toggle('erase',eraseMode);net.classList.toggle('move',moveMode);net.classList.toggle('tris',triMode);net.classList.toggle('edit-tab',tabEditMode);drawTabEditor();
+ for(const[id,on,txt]of[['edt',editMode,'Chế độ sửa'],['erase',eraseMode,'Xóa đường cạnh/nếp gấp'],['mov',moveMode,'Di chuyển mảnh'],['delTri',triMode,'Xóa tam giác'],['editTab',tabEditMode,'Chỉnh tai dán']]){const b=$(id);b.setAttribute('aria-pressed',String(on));b.title=txt+({'edt':' (E)','mov':' (W)','delTri':' (R)','erase':' (X)'}[id]||'')+': '+(on?'bật':'tắt')}
  setHover(null);show3dHover(null);applySel();$('edhint').textContent=hintText();
 }
 $('delTri').onclick=()=>setMode(triMode?null:'tris');
 $('erase').onclick=()=>setMode(eraseMode?null:'erase');
 $('edt').onclick=()=>setMode(editMode?null:'edit');
 $('mov').onclick=()=>setMode(moveMode?null:'move');
+$('editTab').onclick=()=>setMode(tabEditMode?null:'tab');
 $('arr').onclick=()=>{if(!mesh||!unf)return;lay=null;keepLay=false;keepView=false;layoutAndRender()};
 /* Workspace shortcuts: enter modes explicitly, not toggle. Leave typing and modal dialogs alone. */
 document.addEventListener('keydown',e=>{
@@ -3113,6 +3577,120 @@ function cancelMoveGesture(){
  if(drag){for(const el of [...drag.groups,drag.f])el.removeAttribute('transform');drag=null;}
  if(moveMarquee){moveMarquee.rect.remove();moveMarquee=null;}
 }
+function editableTab(tab){return tab&&!tab.adaptive&&!tab.forced&&tab.q.length===4;}
+function tabEditorFrame(tab){
+ const triangle=lay.fin[tab.t],a=triangle[tab.c],b=triangle[(tab.c+1)%3];
+ const edge=paperSub(b,a),length=Math.hypot(...edge),unit=edge.map(v=>v/length);
+ let normal=[-unit[1],unit[0]];
+ if(paperDot(paperSub(tab.q[2],a),normal)<0)normal=normal.map(v=>-v);
+ const local=p=>[paperDot(paperSub(p,a),unit)/length,paperDot(paperSub(p,a),normal)/length];
+ const points=tab.q.map(local);
+ points[0][1]=points[1][1]=0;
+ for(const p of points)p[0]=Math.max(0,Math.min(1,p[0]));
+ return {a,length,unit,normal,points};
+}
+function drawTabEditor(){
+ const svg=$('net').firstElementChild;
+ if(!svg)return;
+ svg.querySelector('#tabEditor')?.remove();
+ const tab=renderedTabs.get(selectedTab);
+ if(!tabEditMode||!editableTab(tab))return;
+ const q=tabDrag?.preview||tab.q,scale=svg.getScreenCTM()?.a||1;
+ svg.insertAdjacentHTML('beforeend',`<g id="tabEditor"><polygon class="tab-edit-preview" points="${q.map(p=>p.join(',')).join(' ')}"/>${[0,1,2,3].map(i=>`<circle class="tab-edit-handle" data-tab-corner="${i}" cx="${q[i][0]}" cy="${q[i][1]}" r="${5/scale}"/>`).join('')}</g>`);
+}
+$('net').addEventListener('pointerdown',event=>{
+ if(!tabEditMode||event.button!==0)return;
+ const handle=event.target.closest?.('[data-tab-corner]');
+ const face=event.target.closest?.('.glue-tab');
+ if(!handle&&!face){selectedTab=null;drawTabEditor();return;}
+ event.preventDefault();event.stopImmediatePropagation();
+ if(face){
+  selectedTab=face.dataset.tab+':'+face.dataset.tri;drawTabEditor();
+  if(!editableTab(renderedTabs.get(selectedTab)))say('Tai dán thích ứng hoặc ghép khuyết dùng hình dạng tự động.');
+  return;
+ }
+ const tab=renderedTabs.get(selectedTab);
+ if(!editableTab(tab))return;
+ tabDrag={pointer:event.pointerId,key:selectedTab,corner:Number(handle.dataset.tabCorner),
+  ...tabEditorFrame(tab),start:paperPoint(event),clientX:event.clientX,clientY:event.clientY};
+},true);
+window.addEventListener('pointermove',event=>{
+ const d=tabDrag;
+ if(d?.pointer!==event.pointerId)return;
+ if(!d.moved&&Math.hypot(event.clientX-d.clientX,event.clientY-d.clientY)<2)return;
+ d.moved=true;
+ const p=paperPoint(event),travel=[p.x-d.start.x,p.y-d.start.y];
+ let delta=[paperDot(travel,d.unit)/d.length,paperDot(travel,d.normal)/d.length];
+ const points=d.points.map(point=>point.slice()),i=d.corner,base=i<2;
+ if(event.ctrlKey||event.metaKey)delta=constrainedTabDelta(delta,paperSub(points[3-i],points[i]));
+ else if(event.shiftKey)delta=constrainedTabDelta(delta,base?[1,0]:paperSub(points[2],points[3]));
+ if(base)delta[1]=0;
+ let fraction=1;
+ for(const [axis,value] of delta.entries()){
+  const min=axis===1&&!base ? .001 : 0;
+  if(value>0)fraction=Math.min(fraction,(1-points[i][axis])/value);
+  if(value<0)fraction=Math.min(fraction,(min-points[i][axis])/value);
+ }
+ points[i]=paperAdd(points[i],delta,Math.max(0,fraction)).map(value=>Math.max(0,Math.min(1,value)));
+ const shape=[points[0][0],points[1][0],...points[2],...points[3]];
+ if(validTabShape(shape)){
+  d.shape=shape;
+  d.preview=points.map(([x,y])=>paperAdd(paperAdd(d.a,d.unit,x*d.length),d.normal,y*d.length));
+ }else{
+  d.shape=null;d.preview=null;
+ }
+ drawTabEditor();
+},true);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,event=>{
+ const d=tabDrag;
+ if(d?.pointer!==event.pointerId)return;
+ tabDrag=null;
+ if(type==='pointercancel'||!d.shape){if(d.moved)drawTabEditor();return;}
+ if(!commitTabShape(d.key,d.shape,d.preview))say('Không thể đặt tai dán ở vị trí này.');
+},true);
+function commitTabShape(key,shape,preview){
+ const prev=renderedTabs.get(key);
+ if(!editableTab(prev))return false;
+ if(prev.q.every((p,i)=>Math.hypot(...paperSub(p,preview[i]))<1e-6)){drawTabEditor();return true;}
+ const before=snap();
+ tabShapes.set(key,shape);keepLay=true;keepView=true;layoutAndRender(true);
+ const result=renderedTabs.get(key);
+ if(!editableTab(result)||result.q.some((p,i)=>Math.hypot(...paperSub(p,preview[i]))>1e-5)){
+  tabShapes=before.tabShapes;keepLay=true;keepView=true;layoutAndRender(true);
+  return false;
+ }
+ cutStack.push(before);redoStack.length=0;
+ return true;
+}
+let tabSetbackTarget=null;
+const tabSetbackDialog=$('tabSetbackDialog'),tabCornerSetback=$('tabCornerSetback');
+$('net').addEventListener('dblclick',event=>{
+ const corner=Number(event.target.closest?.('[data-tab-corner]')?.dataset.tabCorner),tab=renderedTabs.get(selectedTab);
+ if(!tabEditMode||!editableTab(tab)||(corner!==0&&corner!==1))return;
+ event.preventDefault();event.stopPropagation();
+ const {length,points}=tabEditorFrame(tab),value=(corner===0?points[0][0]:1-points[1][0])*length;
+ tabSetbackTarget={key:selectedTab,corner};
+ tabCornerSetback.max=String(length);tabCornerSetback.value=String(Number(value.toFixed(3)));
+ $('tabSetbackError').textContent='';
+ tabSetbackDialog.showModal();tabCornerSetback.select();
+});
+$('closeTabSetback').onclick=()=>tabSetbackDialog.close();
+$('tabSetbackForm').onsubmit=event=>{
+ event.preventDefault();
+ const target=tabSetbackTarget,tab=renderedTabs.get(target?.key);
+ if(!editableTab(tab)){tabSetbackDialog.close();return;}
+ const {a,length,unit,normal,points}=tabEditorFrame(tab),inset=tabCornerSetback.valueAsNumber/length;
+ points[target.corner][0]=target.corner===0?inset:1-inset;
+ const shape=[points[0][0],points[1][0],...points[2],...points[3]];
+ if(!validTabShape(shape)){
+  $('tabSetbackError').textContent='Khoảng lùi này làm hai cạnh bên giao nhau hoặc chân tai quá ngắn.';return;
+ }
+ const preview=points.map(([x,y])=>paperAdd(paperAdd(a,unit,x*length),normal,y*length));
+ if(!commitTabShape(target.key,shape,preview)){
+  $('tabSetbackError').textContent='Không đủ chỗ đặt tai dán ở vị trí này.';return;
+ }
+ tabSetbackDialog.close();
+};
 function marqueeBounds(a,b){
  return [Math.min(a.x,b.x),Math.min(a.y,b.y),Math.max(a.x,b.x),Math.max(a.y,b.y)];
 }
@@ -3275,9 +3853,9 @@ for(const id of ['size','pw','ph']){
 
 ['size','pw','ph'].forEach(id=>$(id).addEventListener('input',()=>{scheduleRun(150)}));
 ['lbl','foldAngle','labelSize','labelSide','labelColor'].forEach(id=>$(id).addEventListener('input',()=>{keepLay=true;keepView=true;run()}));
-['tabsEnabled','tabHeight','safeZoneEnabled','safeZoneMargin','outlinePadding','lineThickness','paperThickness','grayWidth','foldGuideMinWidth'].forEach(id=>$(id).addEventListener('input',()=>{if(!unf)return;keepLay=true;keepView=true;layoutAndRender(true)}));
-function syncSizeSliders(){for(const id of ['tabHeight','outlinePadding','safeZoneMargin','labelSize','nameSize','paperThickness','foldGuideMinWidth'])$(id+'Value').textContent=$(id).value+' mm';$('lineThicknessValue').textContent=$('lineThickness').value+'%';const width=$('grayWidth');$('grayWidthValue').textContent=width.valueAsNumber.toLocaleString('vi-VN')+' mm';width.setAttribute('aria-valuetext',$('grayWidthValue').textContent);$('tabHeight').disabled=!$('tabsEnabled').checked;$('outlinePadding').disabled=!$('tabsEnabled').checked;$('safeZoneMargin').disabled=!$('safeZoneEnabled').checked}
-for(const id of ['tabHeight','outlinePadding','safeZoneMargin','labelSize','nameSize','tabsEnabled','safeZoneEnabled','lineThickness','paperThickness','grayWidth','foldGuideMinWidth'])$(id).addEventListener('input',syncSizeSliders);
+['tabsEnabled','tabHeight','tabAngle','tabSetback','safeZoneEnabled','safeZoneMargin','outlinePadding','lineThickness','paperThickness','grayWidth','foldGuideMinWidth'].forEach(id=>$(id).addEventListener('input',()=>{if(!unf)return;keepLay=true;keepView=true;layoutAndRender(true)}));
+function syncSizeSliders(){for(const id of ['tabHeight','tabSetback','outlinePadding','safeZoneMargin','labelSize','nameSize','paperThickness','foldGuideMinWidth'])$(id+'Value').textContent=$(id).value+' mm';$('lineThicknessValue').textContent=$('lineThickness').value+'%';const width=$('grayWidth');$('grayWidthValue').textContent=width.valueAsNumber.toLocaleString('vi-VN')+' mm';width.setAttribute('aria-valuetext',$('grayWidthValue').textContent);const angle=$('tabAngle');$('tabAngleValue').textContent=Number(angle.valueAsNumber.toFixed(1))+'°';angle.setAttribute('aria-valuetext',$('tabAngleValue').textContent);angle.disabled=$('tabHeight').disabled=$('tabSetback').disabled=!$('tabsEnabled').checked;$('outlinePadding').disabled=!$('tabsEnabled').checked;$('safeZoneMargin').disabled=!$('safeZoneEnabled').checked}
+for(const id of ['tabHeight','tabAngle','tabSetback','outlinePadding','safeZoneMargin','labelSize','nameSize','tabsEnabled','safeZoneEnabled','lineThickness','paperThickness','grayWidth','foldGuideMinWidth'])$(id).addEventListener('input',syncSizeSliders);
 const PAPERS={a4:[210,297],a4l:[297,210],a3:[297,420],a3l:[420,297]};
 $('paper').onchange=e=>{const q=PAPERS[e.target.value];if(q){$('pw').value=q[0];$('ph').value=q[1]}scheduleRun(0)};
 ['pw','ph'].forEach(id=>$(id).addEventListener('input',()=>{const k=Object.keys(PAPERS).find(x=>PAPERS[x][0]==$('pw').value&&PAPERS[x][1]==$('ph').value);$('paper').value=k||'c'}));
@@ -3305,9 +3883,87 @@ $('unfoldConfirmForm').onsubmit=e=>{
  clearTimeout(tm);tm=null;setMode(null);$('strat').value=strat;unf=null;resetCuts();keepLay=false;keepView=false;run();
 };
 $('importBtn').onclick=()=>{$('importStatus').textContent='';$('importDialog').showModal()};
-$('settingsBtn').onclick=()=>$('settingsDialog').showModal();
+const settingsPopup=$('settingsDialog'),settingsHeader=settingsPopup.querySelector('.dialog-head');
+const settingsTabs=[...settingsPopup.querySelectorAll('[role="tab"]')];
+const settingsRangeFields=[...settingsPopup.querySelectorAll('input[type="range"]')].map(range=>{
+ const label=range.closest('label'),row=document.createElement('div'),number=document.createElement('input');
+ row.className='settings-range';label.before(row);row.append(label,number);
+ number.type='number';number.min=range.min;number.max=range.max;number.step=range.step;
+ number.setAttribute('aria-label',label.firstChild.textContent.trim()+(range.id==='tabAngle'?' (°)':''));
+ const sync=()=>{if(document.activeElement!==number)number.value=String(Number(range.valueAsNumber.toFixed(2)));number.disabled=range.disabled;};
+ range.addEventListener('input',sync);
+ number.addEventListener('input',()=>{
+  const value=number.valueAsNumber;
+  if(!Number.isFinite(value)||value<Number(range.min)||value>Number(range.max))return;
+  range.value=String(value);
+  range.dispatchEvent(new Event('input',{bubbles:true}));
+ });
+ number.addEventListener('change',()=>{
+  if(Number.isFinite(number.valueAsNumber)){
+   range.value=number.value;
+   range.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+  number.value=String(Number(range.valueAsNumber.toFixed(2)));sync();
+ });
+ return sync;
+});
+const settingsLocks=[...document.querySelectorAll('.workspace-tools,.view2-options,.head-tools button:not(#settingsBtn)')];
+function activateSettingsTab(tab){
+ for(const item of settingsTabs){
+  const active=item===tab;
+  item.setAttribute('aria-selected',String(active));item.tabIndex=active?0:-1;
+  $(item.getAttribute('aria-controls')).hidden=!active;
+ }
+ tab.focus();clampSettingsPopup();
+}
+for(const tab of settingsTabs){
+ tab.onclick=()=>activateSettingsTab(tab);
+ tab.addEventListener('keydown',event=>{
+  const index=settingsTabs.indexOf(tab),last=settingsTabs.length-1;
+  const next={ArrowLeft:(index+last)%settingsTabs.length,ArrowRight:(index+1)%settingsTabs.length,Home:0,End:last}[event.key];
+  if(next===undefined)return;
+  event.preventDefault();activateSettingsTab(settingsTabs[next]);
+ });
+}
+function moveSettingsPopup(x,y){
+ const rect=settingsPopup.getBoundingClientRect();
+ settingsPopup.style.inset='auto';settingsPopup.style.margin='0';
+ settingsPopup.style.left=Math.max(8,Math.min(x,innerWidth-rect.width-8))+'px';
+ settingsPopup.style.top=Math.max(8,Math.min(y,innerHeight-rect.height-8))+'px';
+}
+function clampSettingsPopup(){
+ if(settingsPopup.open&&settingsPopup.style.left){const rect=settingsPopup.getBoundingClientRect();moveSettingsPopup(rect.left,rect.top);}
+}
+let settingsDrag=null;
+settingsHeader.addEventListener('pointerdown',event=>{
+ if(event.button!==0||event.target.closest('button'))return;
+ const rect=settingsPopup.getBoundingClientRect();
+ settingsDrag={id:event.pointerId,x:event.clientX-rect.left,y:event.clientY-rect.top};
+ settingsHeader.setPointerCapture(event.pointerId);event.preventDefault();
+});
+settingsHeader.addEventListener('pointermove',event=>{
+ if(settingsDrag?.id===event.pointerId)moveSettingsPopup(event.clientX-settingsDrag.x,event.clientY-settingsDrag.y);
+});
+settingsHeader.addEventListener('lostpointercapture',()=>{settingsDrag=null;});
+window.addEventListener('resize',clampSettingsPopup);
+function lockSettingsEditing(locked){for(const control of settingsLocks)control.inert=locked;}
+$('settingsBtn').onclick=()=>{
+ if(settingsPopup.open){settingsPopup.close();lockSettingsEditing(false);return;}
+ if(componentMode)$('editComponent').click();
+ setMode(null);settingsPopup.show();settingsRangeFields.forEach(sync=>sync());lockSettingsEditing(true);clampSettingsPopup();
+};
+settingsPopup.addEventListener('close',()=>{if(!settingsPopup.open)lockSettingsEditing(false);});
+document.addEventListener('keydown',event=>{
+ if(settingsPopup.open&&event.key!=='Escape'&&!settingsPopup.contains(event.target)&&event.key!=='Tab')event.stopImmediatePropagation();
+},true);
+for(const id of ['net','view'])$(id).addEventListener('contextmenu',event=>{
+ if(settingsPopup.open){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+$('net').addEventListener('click',event=>{
+ if(settingsPopup.open){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 $('closeImport').onclick=()=>$('importDialog').close();
-$('closeSettings').onclick=()=>$('settingsDialog').close();
+$('closeSettings').onclick=()=>{settingsPopup.close();lockSettingsEditing(false);};
 $('loadSample').onclick=()=>{
  const sample=$('sample');if(loadText(SAMPLES[sample.value]())){$('modelname').textContent=sample.selectedOptions[0].textContent;$('importDialog').close()}
  else $('importStatus').textContent=$('stats').textContent;
@@ -3347,7 +4003,7 @@ dz.addEventListener('dragleave',()=>dz.classList.remove('on'));
 dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('on');importFiles(e.dataTransfer.files)});
 // Drop an OBJ anywhere in the workspace to open the import flow.
 document.addEventListener('dragover',e=>{if(e.dataTransfer.types.includes('Files'))e.preventDefault()});
-document.addEventListener('drop',e=>{if(e.defaultPrevented||!e.dataTransfer.files.length)return;e.preventDefault();if($('settingsDialog').open)$('settingsDialog').close();if(!$('importDialog').open)$('importDialog').showModal();importFiles(e.dataTransfer.files)});
+document.addEventListener('drop',e=>{if(e.defaultPrevented||!e.dataTransfer.files.length)return;e.preventDefault();if($('settingsDialog').open)return;if(!$('importDialog').open)$('importDialog').showModal();importFiles(e.dataTransfer.files)});
 
 /* ---------- V22: shared paper plan, geometry preflight, print preview ---------- */
 function printPlan(svg){
@@ -3398,7 +4054,7 @@ function drawPrint(){
   }
   v.append(marks);append(v,x-pad,y-pad,w+pad*2,h+pad*2,base*printZoom);canvas.append(v);
  }else{
-  for(const [index,p] of plan.pages.entries()){const wrapper=document.createElement('div');wrapper.style.alignSelf=base*printZoom>width?'flex-start':'center';const title=document.createElement('div');title.className='print-page-label';title.textContent=`Trang ${index+1}/${plan.pages.length}`+(p.piece!==undefined?` · Mảnh #${p.piece+1} · phần ${p.tile}/${p.total}`:'');const v=svgPrint('svg',{'class':'print-sheet',overflow:'hidden'});v.append(svgPrint('rect',{x:p.x,y:p.y,width:PW,height:PH,fill:'#fff'}));for(const g of p.groups)v.append(document.importNode(g,true));append(v,p.x,p.y,PW,PH,base*printZoom);wrapper.append(title,v);canvas.append(wrapper)}
+  for(const [index,p] of plan.pages.entries()){const wrapper=document.createElement('div');wrapper.style.alignSelf=base*printZoom>width?'flex-start':'center';const title=document.createElement('div');title.className='print-page-label';title.textContent=`Trang ${index+1}/${plan.pages.length}`+(p.piece!==undefined?` · Mảnh #${p.piece+1} · phần ${p.tile}/${p.total}`:'');const v=svgPrint('svg',{'class':'print-sheet',overflow:'hidden'});v.append(svgPrint('rect',{x:p.x,y:p.y,width:PW,height:PH,fill:'#fff'}));for(const g of p.groups)v.append(document.importNode(g,true));const number=new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">'+pageNumberSVG(index,plan.pages.length,p.x+PW/2,p.y+PH-2.5)+'</svg>','image/svg+xml').documentElement.firstElementChild;v.append(document.importNode(number,true));append(v,p.x,p.y,PW,PH,base*printZoom);wrapper.append(title,v);canvas.append(wrapper)}
  }
 }
 function syncPrintColorControls(){
@@ -3470,7 +4126,10 @@ function makePDF(tileOverflow=false){
   }
  }
  const objects=[null,'<< /Type /Catalog /Pages 2 0 R >>',null,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
- const refs=[];streams.filter(p=>p.commands.length).forEach(({x,y,commands})=>{const pi=objects.length,ci=pi+1;refs.push(pi+' 0 R');const body=`q ${n(K)} 0 0 ${n(-K)} ${n(-x*K)} ${n((PH+y)*K)} cm\n${commands.join('\n')}\nQ\n`;objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(PW*K)} ${n(PH*K)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${ci} 0 R >>`,`<< /Length ${body.length} >>\nstream\n${body}endstream`)});
+ const refs=[],printed=streams.filter(p=>p.commands.length);printed.forEach(({x,y,commands},index)=>{
+  const label=pageNumberText(index,printed.length),fs=2.6;
+  const width=fs*[...label].reduce((sum,ch)=>sum+(ch===' '||ch==='/'?.278:.556),0);
+  const number=`q 0.29 0.33 0.39 rg BT /F1 ${n(fs)} Tf 1 0 0 -1 ${n(x+(PW-width)/2)} ${n(y+PH-2.5)} Tm (${label}) Tj ET Q`;const pi=objects.length,ci=pi+1;refs.push(pi+' 0 R');const body=`q ${n(K)} 0 0 ${n(-K)} ${n(-x*K)} ${n((PH+y)*K)} cm\n${commands.join('\n')}\n${number}\nQ\n`;objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(PW*K)} ${n(PH*K)}] /Resources << /Font << /F1 3 0 R >> >> /Contents ${ci} 0 R >>`,`<< /Length ${body.length} >>\nstream\n${body}endstream`)});
  objects[2]=`<< /Type /Pages /Kids [${refs.join(' ')}] /Count ${refs.length} >>`;
  let pdf='%PDF-1.4\n',offsets=[0];for(let i=1;i<objects.length;i++){offsets.push(pdf.length);pdf+=`${i} 0 obj\n${objects[i]}\nendobj\n`}
  const xref=pdf.length;pdf+=`xref\n0 ${objects.length}\n0000000000 65535 f \n`+offsets.slice(1).map(x=>String(x).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
@@ -4042,15 +4701,15 @@ function resizeObject(target){
 $('resizeForm').onsubmit=e=>{e.preventDefault();try{const target=resizeFields.map((id,i)=>resizeInitial[i]===0?0:readResize(i));if(target.some(v=>!Number.isFinite(v)))throw Error('Biểu thức kích thước không hợp lệ.');if($('resizeRatio').checked){const i=resizeAnchor;if(i>=0){const f=target[i]/resizeInitial[i];for(let j=0;j<3;j++)target[j]=resizeInitial[j]*f}}const changed=resizeObject(target);$('resizeDialog').close();if(changed)say('Đã resize object. Kiểm tra bố cục bằng Print Preview.')}catch(err){$('resizeError').textContent=err.message}};
 
 /* ---------- Portable project files (.unfold, JSON) ---------- */
-const projectSettings=['size','strat','paper','pw','ph','foldAngle','tabsEnabled','tabHeight','lbl','labelSize','labelSide','labelColor','safeZoneEnabled','safeZoneMargin','outlinePadding','lineThickness','paperThickness','grayWidth','foldGuideMinWidth','printColorMode','printCustomColor'];
-const optionalProjectDefaults={safeZoneEnabled:true,safeZoneMargin:'5',outlinePadding:'0',lineThickness:'100',paperThickness:'0',foldGuideMinWidth:'0.3',printColorMode:'texture',printCustomColor:'#c7c7c7'};
+const projectSettings=['size','strat','paper','pw','ph','foldAngle','tabsEnabled','tabHeight','tabAngle','tabSetback','lbl','labelSize','labelSide','labelColor','safeZoneEnabled','safeZoneMargin','outlinePadding','lineThickness','paperThickness','grayWidth','foldGuideMinWidth','printColorMode','printCustomColor'];
+const optionalProjectDefaults={tabSetback:'0',tabAngle:'55.00797980144134',safeZoneEnabled:true,safeZoneMargin:'5',outlinePadding:'0',lineThickness:'100',paperThickness:'0',foldGuideMinWidth:'0.3',printColorMode:'texture',printCustomColor:'#c7c7c7'};
 const projectFormat='OBJ-Unfolder';
 function sourceEdges(m){const em=new Map();m.T.forEach((tri,i)=>tri.forEach((a,c)=>{const k=ekey(a,tri[(c+1)%3]);if(!em.has(k))em.set(k,[]);em.get(k).push([i,c])}));return em}
 function packSnapshot(s){
  if(s.modelSwap)return {modelSwap:s.modelSwap};
  const u=s.u,l=s.layout;
  return {meshScale:s.mesh?.scale||[1,1,1],faceObjects:s.mesh?.faceObjects,componentTransforms:[...(s.componentTransforms||[])],size:s.size,deleted:[...(s.deleted||[])],pos:u.pos,joined:[...u.joined],islands:u.islands.map(i=>i.tris),colors:u.colors,
-  cuts:[...s.c],joins:[...s.j],labels:[...s.labels],hidden:[...s.hidden],doubleTabs:[...s.doubleTabs],preferredTabs:[...(s.preferredTabs||[])],forcedTabOwners:[...(s.forcedTabOwners||[])],preferredJointMarks:[...(s.preferredJointMarks||[])],preferredFoldAllowances:[...(s.preferredFoldAllowances||[])],omittedGrayEdges:[...(s.omittedGrayEdges||[])],forcedGrayEdges:[...(s.forcedGrayEdges||[])],omittedGrayParts:[...(s.omittedGrayParts||[])].map(([key,parts])=>[key,[...parts]]),erasedGrayEdges:[...(s.erasedGrayEdges||[])],erasedGrayParts:[...(s.erasedGrayParts||[])].map(([key,parts])=>[key,[...parts]]),grayExtendEdges:[...(s.grayExtendEdges||[])],removedTabs:[...(s.removedTabs||[])],names:[...(s.names||[])],
+  cuts:[...s.c],joins:[...s.j],labels:[...s.labels],hidden:[...s.hidden],doubleTabs:[...s.doubleTabs],preferredTabs:[...(s.preferredTabs||[])],forcedTabOwners:[...(s.forcedTabOwners||[])],preferredJointMarks:[...(s.preferredJointMarks||[])],outerJointGray:[...(s.outerJointGray||[])],preferredFoldAllowances:[...(s.preferredFoldAllowances||[])],omittedGrayEdges:[...(s.omittedGrayEdges||[])],forcedGrayEdges:[...(s.forcedGrayEdges||[])],omittedGrayParts:[...(s.omittedGrayParts||[])].map(([key,parts])=>[key,[...parts]]),erasedGrayEdges:[...(s.erasedGrayEdges||[])],erasedGrayParts:[...(s.erasedGrayParts||[])].map(([key,parts])=>[key,[...parts]]),grayExtendEdges:[...(s.grayExtendEdges||[])],removedTabs:[...(s.removedTabs||[])],tabShapes:[...(s.tabShapes||[])],names:[...(s.names||[])],
   layout:l?{n:l.n,S:l.S,PW:l.PW,PH:l.PH,fin:l.fin}:null};
 }
 function projectContent(){
@@ -4151,9 +4810,15 @@ function decodeProject(p){
   const u={...topology,...geometryInfo(sm,activeEdges),em:activeEdges,tree:new Set([...topology.tree].filter(k=>activeEdges.get(k)?.length===2)),adj:topology.adj.map((a,i)=>deleted.has(i)?[]:a.filter(e=>!deleted.has(e.to))),pos:s.pos,joined,islands,isl,colors:s.colors};
   const sidePreferences=(entries,paired=true)=>{ok(Array.isArray(entries)&&entries.every(a=>Array.isArray(a)&&a.length===2&&(!paired||em.get(a[0])?.length===2)&&em.get(a[0])?.some(([i])=>i===a[1])));return new Map(entries)};
   const pref=sidePreferences(s.preferredTabs??[]),forcedTabs=sidePreferences(s.forcedTabOwners??[]),jointPref=sidePreferences(s.preferredJointMarks??[],false),foldPref=sidePreferences(s.preferredFoldAllowances??[]);
+  const shapes=s.tabShapes??[];
+  ok(Array.isArray(shapes)&&shapes.every(entry=>{
+   if(!Array.isArray(entry)||entry.length!==2||typeof entry[0]!=='string'||!validTabShape(entry[1]))return false;
+   const [key,t]=entry[0].split(':');
+   return entry[0]===key+':'+Number(t)&&em.get(key)?.some(([id])=>id===Number(t));
+  }));
   const names=s.names??[];ok(Array.isArray(names)&&names.every(a=>Array.isArray(a)&&a.length===2&&integer(a[0])&&a[0]>=0&&a[0]<n&&a[1]&&typeof a[1].text==='string'&&a[1].text.length<=120&&a[1].text.trim()&&[a[1].u,a[1].v,a[1].angle,a[1].size].every(finite)&&a[1].size>0&&a[1].size<=30&&typeof a[1].bold==='boolean'&&/^#[0-9a-f]{6}$/i.test(a[1].color)));
-  const grayParts=entries=>{ok(Array.isArray(entries)&&entries.every(entry=>Array.isArray(entry)&&entry.length===2&&em.has(entry[0])&&Array.isArray(entry[1])&&entry[1].every(part=>typeof part==='string'&&(part==='base'||/^[01]:\d+$/.test(part)&&Number(part.slice(2))<n))));return new Map(entries.map(([key,parts])=>[key,new Set(parts)]))};
-  return{mesh:sm,componentTransforms:readComponentTransforms(s.componentTransforms??components),size:s.size,deleted,names:new Map(names),u,c:edgeSet(s.cuts,true),j:edgeSet(s.joins,true),labels:new Map(s.labels),hidden:edgeSet(s.hidden),doubleTabs:edgeSet(s.doubleTabs,true),preferredTabs:pref,forcedTabOwners:forcedTabs,preferredJointMarks:jointPref,preferredFoldAllowances:foldPref,omittedGrayEdges:edgeSet(s.omittedGrayEdges??[]),forcedGrayEdges:edgeSet(s.forcedGrayEdges??[]),omittedGrayParts:grayParts(s.omittedGrayParts??[]),erasedGrayEdges:edgeSet(s.erasedGrayEdges??[]),erasedGrayParts:grayParts(s.erasedGrayParts??[]),grayExtendEdges:(entries=>{ok(Array.isArray(entries)&&entries.every(a=>Array.isArray(a)&&a.length===2&&em.has(a[0])&&(typeof a[1]==='boolean'||[0,1,2,3].includes(a[1]))));return new Map(entries.map(([key,v])=>[key,v===true?3:v===false?0:v]).filter(([,v])=>v))})(s.grayExtendEdges??[]),removedTabs:edgeSet(s.removedTabs??[],true),layout:{...l,isid:isl,srcPos:u.pos.slice()}};
+  const grayParts=entries=>{ok(Array.isArray(entries)&&entries.every(entry=>Array.isArray(entry)&&entry.length===2&&em.has(entry[0])&&Array.isArray(entry[1])&&entry[1].every(part=>typeof part==='string'&&(part==='base'||/^outer:-?[1-9]\d*$/.test(part)||/^[01]:\d+$/.test(part)&&Number(part.slice(2))<n))));return new Map(entries.map(([key,parts])=>[key,new Set(parts)]))};
+  return{mesh:sm,componentTransforms:readComponentTransforms(s.componentTransforms??components),size:s.size,deleted,tabShapes:new Map(shapes),names:new Map(names),u,c:edgeSet(s.cuts,true),j:edgeSet(s.joins,true),labels:new Map(s.labels),hidden:edgeSet(s.hidden),doubleTabs:edgeSet(s.doubleTabs,true),preferredTabs:pref,forcedTabOwners:forcedTabs,preferredJointMarks:jointPref,outerJointGray:edgeSet(s.outerJointGray??[],true),preferredFoldAllowances:foldPref,omittedGrayEdges:edgeSet(s.omittedGrayEdges??[]),forcedGrayEdges:edgeSet(s.forcedGrayEdges??[]),omittedGrayParts:grayParts(s.omittedGrayParts??[]),erasedGrayEdges:edgeSet(s.erasedGrayEdges??[]),erasedGrayParts:grayParts(s.erasedGrayParts??[]),grayExtendEdges:(entries=>{ok(Array.isArray(entries)&&entries.every(a=>Array.isArray(a)&&a.length===2&&em.has(a[0])&&(typeof a[1]==='boolean'||[0,1,2,3].includes(a[1])||Array.isArray(a[1])&&a[1].length===2&&a[1].every(n=>Number.isSafeInteger(n)&&n>=0))));return new Map(entries.map(([key,v])=>[key,Array.isArray(v)?v:[Number(!!(Number(v===true?3:v)&1)),Number(!!(Number(v===true?3:v)&2))]]).filter(([,v])=>v.some(Boolean)))})(s.grayExtendEdges??[]),removedTabs:edgeSet(s.removedTabs??[],true),layout:{...l,isid:isl,srcPos:u.pos.slice()}};
  }
  ok(Array.isArray(p.undo)&&Array.isArray(p.redo));const state=unpack(p.state),undo=p.undo.map(unpack),redo=p.redo.map(unpack);
  ok(state.u);
