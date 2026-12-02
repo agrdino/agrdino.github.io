@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>3D UnFold V127</title>
+<title>3D UnFold V128</title>
 <style>
 :root{--bg:#f4f3ee;--panel:#fff;--ink:#1d1d1b;--mut:#6b6a64;--line:#d6d3c8;--acc:#c2410c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--panel:#1e1e1c;--ink:#ecebe6;--mut:#9b9a93;--line:#3a3935;--acc:#fb923c;color-scheme:dark}}
@@ -1780,15 +1780,13 @@ function layoutAndRender(only2D=false){
  const pages=Math.max(1,Math.floor(Math.max(by1,0)/(PH+gap))+1);by1=Math.max(by1,pages*PH+(pages-1)*gap);
  const W=bx1-bx0,H=by1-by0;netDim={PW:W,H,x0:bx0,y0:by0};
  const f2=v=>v.toFixed(4),fmt=q=>q.map(p=>f2(p[0])+','+f2(p[1])).join(' ');
- const GI=u.islands.map(()=>({tab:[],marks:[],jointRegions:[],foldAllowances:[],omittedParts:[],c:[],f:[],l:[],h:[]}));
+ const GI=u.islands.map(()=>({tab:[],jointRegions:[],foldAllowances:[],omittedParts:[],c:[],f:[],l:[],h:[]}));
  const showL=$('lbl').checked,ids=edgeLabels,rawSize=$('labelSize').valueAsNumber,fs=Math.max(.5,Math.min(20,Number.isFinite(rawSize)?rawSize:2.5)),labelSide=$('labelSide').value,labelColor=$('labelColor').value;
  const paperStroke=(width,dash=[])=>`stroke-width="${f2(width*strokeWidthScale)}"${dash.length?` stroke-dasharray="${dash.map(length=>f2(length*strokeScale)).join(' ')}"`:''}`;
  const paperLine=(p,q,color,style)=>`<line x1="${f2(p[0])}" y1="${f2(p[1])}" x2="${f2(q[0])}" y2="${f2(q[1])}" stroke="${color}" ${style}/>`;
  for(const {id,triangle,vertex,polygon} of jointMarks.faceReliefs){
   GI[id].jointRegions.push({t:triangle,polygons:[polygon]});
-  const meta=`data-relief-triangle="${triangle}" data-relief-vertex="${vertex}"`;
-  GI[id].marks.push(`<polygon class="paper-joint-mark paper-corner-relief" ${meta} points="${fmt(polygon)}" fill="${paperJointMarkColor}" stroke="none" pointer-events="none"/>`);
-  GI[id].c.push(paperLine(polygon[1],polygon[2],'#111',paperStroke(.4)+' class="paper-corner-relief-cut" '+meta));
+  const meta=`data-relief-triangle="${triangle}" data-relief-vertex="${vertex}"`;  GI[id].c.push(paperLine(polygon[1],polygon[2],'#111',paperStroke(.4)+' class="paper-corner-relief-cut" '+meta));
  }
  const labelItems=[];let cutN=0;const hw=Math.min(3,Math.max(1.2,u.avgL*S*.25));
  const mid3=(t,c)=>{const a=V[T[t][c]],b=V[T[t][(c+1)%3]];return[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2]};
@@ -1871,9 +1869,7 @@ function layoutAndRender(only2D=false){
    if(mark)for(const part of jointParts(mark)){
     if(erasedGrayParts.get(k)?.has(part.part))continue;
     if(omittedGrayParts.get(k)?.has(part.part)){Gi.omittedParts.push({key:k,owner:ti,part:part.part,polygons:part.polygons});continue}
-    Gi.jointRegions.push({key:k,t:ti,owner:ti,part:part.part,polygons:part.polygons});
-    for(const polygon of part.polygons)Gi.marks.push(`<polygon class="paper-joint-mark" data-joint-edge="${k}" data-joint-tri="${ti}" data-gray-part="${part.part}" points="${fmt(polygon)}" fill="${paperJointMarkColor}" stroke="${paperJointMarkColor}" stroke-width=".02" stroke-linejoin="round"/>`);
-   }
+    Gi.jointRegions.push({key:k,t:ti,owner:ti,part:part.part,polygons:part.polygons});   }
    cutN++;
    if(!hidden)Gi.h.push(hitLine('#e11d48').replace('<line ','<line class="erase-hit" data-k="'+k+'" stroke-opacity="0" stroke-linecap="round" '));
    if(l.length===2)Gi.h.push(hitLine('#16a34a').replace('<line ','<line class="hit" data-k="'+k+'" stroke-opacity="0" stroke-linecap="round" '));
@@ -1904,6 +1900,10 @@ function layoutAndRender(only2D=false){
   const ordered=grayPolygonArea(polygon)<0?polygon.slice().reverse():polygon;
   return 'M'+fmt(ordered)+'Z';
  }
+ function renderPrintableGray(folds,joints){
+  const path=Array.from(new Set([...folds,...joints].flatMap(region=>region.polygons.map(closedPolygonPath)))).join('');
+  return path?`<path class="print-gray-regions" d="${path}" fill="${paperJointMarkColor}" fill-rule="nonzero" pointer-events="none"/>`:'';
+ }
  function renderGrayRegions(folds,joints,omitted,id){
   if(!folds.length&&!joints.length&&!omitted.length)return '';
   const withPath=entry=>({...entry,path:[...new Set(entry.polygons.map(closedPolygonPath))].join('')});
@@ -1920,7 +1920,7 @@ function layoutAndRender(only2D=false){
  const buildCore=(objectColor,pieceColor,showFoldAllowances=false,textures=objectColor,customColor=null)=>{
   const paint=renderFacePaint(u,fin,isid,tabs,notches,pad,fmt,objectColor,pieceColor,textures,customColor);
   return GI.map((q,id)=>{
-   return `<g data-g="${id}">${q.tab.join('')}${paint[id].bleed.join('')}${paint[id].faces.join('')}${showFoldAllowances?renderGrayRegions(q.foldAllowances,q.jointRegions,q.omittedParts,id):q.marks.join('')}${q.c.join('')}${q.f.join('')}${q.l.join('')}`;
+   return `<g data-g="${id}">${q.tab.join('')}${paint[id].bleed.join('')}${paint[id].faces.join('')}${showFoldAllowances?renderGrayRegions(q.foldAllowances,q.jointRegions,q.omittedParts,id):renderPrintableGray(q.foldAllowances,q.jointRegions)}${q.c.join('')}${q.f.join('')}${q.l.join('')}`;
   });
  };
  renderPrintSVG=()=>{
@@ -4109,6 +4109,15 @@ function makePDF(tileOverflow=false){
     // Helvetica digit advances are 556/1000 em. The baseline matches the central SVG anchor.
     const dx=-txt.length*fs*.556/2,dy=fs*.25;
     out.push(`q ${rgb(fill)} rg BT /F1 ${n(fs)} Tf ${n(c)} ${n(d)} ${n(d)} ${n(-c)} ${n(x+c*dx-d*dy)} ${n(y+d*dx+c*dy)} Tm (${txt}) Tj ET Q`);continue;
+   }
+   if(type==='path'&&e.classList.contains('print-gray-regions')){
+    const ops=['q',rgb(fill)+' rg'];
+    for(const match of attr(e,'d').matchAll(/M([^Z]+)Z/g)){
+     const points=match[1].trim().split(/\s+/).map(point=>point.split(',').map(Number));
+     points.forEach(([x,y],i)=>ops.push(n(x)+' '+n(y)+(i?' l':' m')));
+     ops.push('h');
+    }
+    out.push([...ops,'f','Q'].join('\n'));continue;
    }
    let pts;
    if(type==='line')pts=[[a(e,'x1'),a(e,'y1')],[a(e,'x2'),a(e,'y2')]];
