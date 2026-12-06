@@ -5,14 +5,24 @@ const ui = Object.fromEntries([
   "export-speed", "export-speed-value", "part-template",
   "download-progress-box", "download-label", "download-percent", "download-progress",
   "cut-progress-box", "cut-label", "cut-percent", "cut-progress",
+  "workflow-tabs", "youtube-tab", "merge-tab", "youtube-workspace", "merge-workspace", "results-panel", "empty-hint",
+  "media-form", "merge-url", "extract-audio", "download-audio", "audio-preview", "local-video-path", "pick-video",
+  "merge-audio", "download-merged", "merge-basis", "merge-basis-hint", "merge-count", "merge-warning", "media-status", "media-error",
+  "merge-speed", "merge-speed-value", "merge-cut", "merge-cut-status", "merge-cut-progress-box", "merge-cut-label", "merge-cut-percent", "merge-cut-progress",
+  "media-progress-box", "media-label", "media-percent", "media-progress",
   "open-settings", "close-settings", "settings-dialog", "settings-form", "settings-status",
   "cache-path", "output-path", "pick-cache", "pick-output", "save-settings", "default-settings", "purge-videos",
   "total", "empty", "result", "segments", "save-status", "video-title", "cut", "cut-status",
 ].map((id) => [id, document.getElementById(id)]));
 
 const lastJobKey = "yovidtik:local:last-job";
+const lastMediaKey = "yovidtik:local:last-media";
+const lastWorkflowKey = "yovidtik:local:workflow";
 const sessionValues = new Map();
 let job = null;
+const mediaJobs = { audio: null, merge: null };
+let mergePath = "";
+let activeWorkflow = "youtube";
 let displayed = null;
 let segmentControls = [];
 let operating = false;
@@ -65,8 +75,8 @@ function message(id, text) {
   ui[id].hidden = !text;
 }
 
-function inputVideoUrl() {
-  const raw = ui["source-url"].value.trim();
+function inputVideoUrl(id = "source-url") {
+  const raw = ui[id].value.trim();
   if (!raw) return "";
   try {
     const link = new URL(raw.includes("://") ? raw : "https://" + raw);
@@ -107,8 +117,9 @@ function refreshSourceControls() {
 
 function setOperating(value) {
   operating = value;
-  for (const id of ["source-url", "count", "split", "download-source", "export-speed"]) ui[id].disabled = value;
+  for (const id of ["source-url", "count", "split", "download-source", "export-speed", "merge-url", "local-video-path", "pick-video", "merge-basis", "merge-count", "merge-speed"]) ui[id].disabled = value;
   refreshSourceControls();
+  refreshMediaControls();
   refreshSettingsControls();
 }
 
@@ -142,6 +153,162 @@ function showProgress(kind, visible, progress, label) {
   else bar.removeAttribute("value");
   ui[kind + "-label"].textContent = label;
   ui[kind + "-percent"].textContent = known ? progress + "%" : "";
+}
+
+function matchingMedia(kind) {
+  const current = mediaJobs[kind];
+  return current?.url === inputVideoUrl("merge-url") ? current : null;
+}
+
+function preparedMerge() {
+  const merge = matchingMedia("merge");
+  if (!merge?.basis || merge.basis !== ui["merge-basis"].value || merge.audio_id !== matchingMedia("audio")?.id) return null;
+  return mergePath === ui["local-video-path"].value.trim() ? merge : null;
+}
+
+function warningText(adjustment, part) {
+  if (!adjustment) return "";
+  const { kind, from_ms: from } = adjustment;
+  if (kind === "audio_cut") return "Âm thanh dư sau mốc kết thúc đã được cắt.";
+  if (kind === "video_cut") return "Hình ảnh dư sau mốc kết thúc đã được cắt.";
+  const effect = kind === "audio_pad" ? "Âm thanh im lặng" : "Hình ảnh chuyển sang màu đen";
+  if (part && part.start_ms >= from) return kind === "audio_pad" ? "Phần này im lặng toàn bộ." : "Phần này có màn hình đen toàn bộ.";
+  const start = formatTiming(from - (part?.start_ms ?? 0));
+  return effect + " từ " + start + (part ? " trong phần này." : " đến hết video.");
+}
+
+function refreshMediaControls() {
+  const audio = matchingMedia("audio");
+  const merge = matchingMedia("merge");
+  const prepared = preparedMerge();
+  const running = [audio, merge].find((item) => item?.status === "processing");
+  ui["extract-audio"].disabled = operating;
+  ui["merge-audio"].disabled = operating;
+  ui["merge-cut"].disabled = operating || prepared?.status !== "ready" || prepared.count !== ui["merge-count"].valueAsNumber;
+  const audioUrl = audio?.status === "exported" ? "/output/" + audio.id + "/am-thanh.m4a" : "";
+  const player = ui["audio-preview"];
+  player.hidden = ui["download-audio"].hidden = !audioUrl;
+  if (audioUrl) {
+    ui["download-audio"].href = audioUrl;
+    if (player.getAttribute("src") !== audioUrl + "?preview=1") player.src = audioUrl + "?preview=1";
+  } else if (player.hasAttribute("src")) {
+    ui["download-audio"].removeAttribute("href");
+    player.removeAttribute("src");
+    player.load();
+  }
+  ui["download-merged"].hidden = merge?.status !== "exported";
+  if (merge?.status === "exported") ui["download-merged"].href = "/output/" + merge.id + "/video-ghep-am-thanh.mp4";
+  message("merge-basis-hint", ui["merge-basis"].value === "audio"
+    ? "Hình ảnh dư sẽ bị cắt. Nếu video ngắn hơn, phần cuối sẽ có màn hình đen."
+    : "Âm thanh dư sẽ bị cắt. Nếu âm thanh ngắn hơn, phần cuối sẽ im lặng.");
+  message("merge-warning", prepared?.adjustment ? "Video " + formatTiming(prepared.video_ms) + " · Âm thanh "
+    + formatTiming(prepared.audio_ms) + ". " + warningText(prepared.adjustment) : "");
+  showProgress("media", Boolean(running), running?.progress, running?.progress_label);
+  showProgress("merge-cut", prepared?.status === "cutting", prepared?.progress, prepared?.progress_label || "Đang xuất video…");
+  showOutput("merge-cut-status", prepared);
+  if (activeWorkflow === "merge") renderResults(prepared);
+}
+
+function assignMediaJob(next) {
+  mediaJobs[next.kind] = next;
+  refreshMediaControls();
+  if (next.error && next.url === inputVideoUrl("merge-url")) message("media-error", next.error);
+}
+
+function rememberMedia() {
+  writeValue(lastMediaKey, { audio: mediaJobs.audio?.id, merge: mediaJobs.merge?.id, path: mergePath });
+}
+
+async function extractAudio(url) {
+  const next = await api("/api/media", { kind: "audio", url });
+  assignMediaJob(next);
+  rememberMedia();
+  return followJob(next, assignMediaJob);
+}
+
+async function runMedia(kind) {
+  if (operating || !ui["merge-url"].reportValidity()) return;
+  const url = inputVideoUrl("merge-url");
+  if (!url) {
+    message("media-error", "Hãy nhập link hợp lệ của một video YouTube.");
+    ui["merge-url"].focus();
+    return;
+  }
+  const path = ui["local-video-path"].value.trim();
+  if (kind === "merge" && !path) {
+    message("media-error", "Hãy nhập đường dẫn hoặc chọn video trên máy.");
+    ui["local-video-path"].focus();
+    return;
+  }
+  const count = ui["merge-count"].valueAsNumber;
+  setOperating(true);
+  message("media-error", "");
+  showProgress("media", true, null, "Đang chuẩn bị…");
+  try {
+    if (kind === "audio") {
+      await extractAudio(url);
+      return;
+    }
+    let audio = matchingMedia("audio");
+    if (audio?.status !== "exported") audio = await extractAudio(url);
+    if (audio.status !== "exported") return;
+    const prepared = preparedMerge();
+    const resplit = prepared?.count !== count && ["downloaded", "ready", "done"].includes(prepared?.status);
+    const next = resplit ? await api("/api/jobs/" + prepared.id + "/split", { count }) : await api("/api/media", {
+      kind, url, count, path, basis: ui["merge-basis"].value, audio_id: audio.id,
+    });
+    mergePath = path;
+    assignMediaJob(next);
+    rememberMedia();
+    await followJob(next, assignMediaJob);
+  } catch (error) {
+    message("media-error", error.message);
+    showProgress("media", false);
+  } finally {
+    setOperating(false);
+  }
+}
+
+async function pickVideo() {
+  if (operating) return;
+  setOperating(true);
+  message("media-error", "");
+  message("media-status", "Hãy chọn tệp video trong hộp thoại Windows.");
+  try {
+    const data = await api("/api/media/pick", { path: ui["local-video-path"].value.trim() });
+    if (data.path) ui["local-video-path"].value = data.path;
+  } catch (error) {
+    message("media-error", error.message);
+  } finally {
+    message("media-status", "");
+    setOperating(false);
+    if (activeWorkflow === "merge") ui["pick-video"].focus();
+  }
+}
+
+async function restoreMedia() {
+  const saved = readValue(lastMediaKey);
+  if (!saved) return;
+  mergePath = typeof saved.path === "string" ? saved.path : "";
+  ui["local-video-path"].value = mergePath;
+  setOperating(true);
+  try {
+    for (const kind of ["audio", "merge"]) {
+      const id = saved[kind];
+      if (typeof id !== "string" || !/^[a-f0-9]{16}$/.test(id)) continue;
+      const previous = await api("/api/jobs/" + id).catch(() => null);
+      if (previous?.kind !== kind) continue;
+      if (!ui["merge-url"].value) ui["merge-url"].value = previous.url;
+      if (previous.basis) ui["merge-basis"].value = previous.basis;
+      if (previous.count && kind === "merge") ui["merge-count"].value = previous.count;
+      assignMediaJob(previous);
+      await followJob(previous, assignMediaJob);
+    }
+  } catch (error) {
+    message("media-error", error.message);
+  } finally {
+    setOperating(false);
+  }
 }
 
 function refreshSettingsControls() {
@@ -219,7 +386,7 @@ async function saveSettings(event) {
 
 async function purgeVideos() {
   if (settingsBusy || operating || !settings) return;
-  if (!window.confirm("Xóa vĩnh viễn video nguồn và tất cả clip do YoVidTik lưu trên máy?")) return;
+  if (!window.confirm("Xóa vĩnh viễn video nguồn, clip và âm thanh do YoVidTik lưu trên máy?")) return;
   settingsBusy = true;
   refreshSettingsControls();
   clearPreviews();
@@ -227,16 +394,19 @@ async function purgeVideos() {
   try {
     const result = await api("/api/settings/purge", { confirm: true });
     job = null;
-    ui.total.hidden = true;
-    ui.result.hidden = true;
-    ui.empty.hidden = false;
+    mediaJobs.audio = mediaJobs.merge = null;
+    mergePath = "";
+    renderResults(null);
     refreshSourceControls();
+    refreshMediaControls();
     message("cut-status", "");
+    message("media-error", "");
     writeValue(lastJobKey, null);
+    writeValue(lastMediaKey, null);
     const deleted = "Đã xóa " + result.deleted + " tệp.";
     settingsMessage(result.failures ? deleted + " Có " + result.failures + " tệp hoặc thư mục chưa dọn được." : deleted, Boolean(result.failures));
   } catch (error) {
-    if (job?.parts.length) renderJob();
+    renderResults(activeWorkflow === "merge" ? preparedMerge() : job);
     settingsMessage(error.message, true);
   } finally {
     settingsBusy = false;
@@ -260,6 +430,12 @@ function formatPreviewTime(time) {
   const parts = [Math.floor(seconds / 60) % 60, seconds % 60];
   if (hours > 0) parts.unshift(hours);
   return parts.map((value) => String(value).padStart(2, "0")).join(":");
+}
+
+function formatTiming(milliseconds) {
+  const fraction = milliseconds % 1000;
+  const seconds = formatPreviewTime(milliseconds / 1000);
+  return fraction ? seconds + "." + String(fraction).padStart(3, "0").replace(/0+$/, "") : seconds;
 }
 
 function setPreviewPosition(preview, time) {
@@ -365,6 +541,7 @@ function wirePreview(preview) {
   video.addEventListener("seeked", () => guardPlayback(preview));
   video.addEventListener("play", () => {
     if (preview.disposed) return;
+    ui["audio-preview"].pause();
     if (activePreview && activePreview !== preview) activePreview.video.pause();
     activePreview = preview;
     setPreviewControls(preview);
@@ -420,16 +597,18 @@ function clearPreviews() {
   ui.segments.replaceChildren();
 }
 
-function createPartCard(part, description, save) {
+function createPartCard(current, part, description, save) {
   const item = ui["part-template"].content.firstElementChild.cloneNode(true);
   const fields = ["title", "download", "preview", "video", "play", "play-icon", "seek", "range", "position", "volume", "volume-icon", "volume-label", "volume-value",
-    "speed", "speed-label", "speed-value", "description", "description-label", "status", "tiktok"];
+    "speed", "speed-label", "speed-value", "description", "description-label", "status", "tiktok", "warning"];
   const dom = Object.fromEntries(fields.map((key) => [key, item.querySelector('[data-part="' + key + '"]')]));
   const name = "phan-" + String(part.number).padStart(2, "0") + ".mp4";
   dom.title.textContent = "Phần " + part.number;
+  dom.warning.textContent = warningText(part.adjustment, part);
+  dom.warning.hidden = !dom.warning.textContent;
   dom.preview.setAttribute("aria-label", "Xem trước phần " + part.number);
   dom.video.setAttribute("aria-label", "Video xem trước phần " + part.number);
-  dom.download.href = "/output/" + job.id + "/" + name;
+  dom.download.href = "/output/" + current.id + "/" + name;
   dom.download.download = name;
   dom.download.setAttribute("aria-label", "Tải MP4 phần " + part.number);
   for (const key of ["volume", "speed", "description"]) {
@@ -442,32 +621,33 @@ function createPartCard(part, description, save) {
   dom.description.addEventListener("input", () => save(dom.description.value));
 
   const preview = {
-    dom, video: dom.video, number: part.number, jobId: job.id, start: part.start_ms / 1000, end: part.end_ms / 1000,
+    dom, video: dom.video, number: part.number, jobId: current.id, start: part.start_ms / 1000, end: part.end_ms / 1000,
     frameRequest: null, ready: false, ended: false, disposed: false,
   };
-  dom.range.textContent = formatPreviewTime(preview.start) + "-" + formatPreviewTime(preview.end);
+  dom.range.textContent = formatTiming(part.start_ms) + "–" + formatTiming(part.end_ms);
   setPreviewPosition(preview, preview.start);
   setPreviewControls(preview);
   wirePreview(preview);
-  yoVidTikTikTok.bindClip(dom.tiktok, job.id, part.number, () => {
+  yoVidTikTikTok.bindClip(dom.tiktok, current.id, part.number, () => {
     activePreview?.video.pause();
     return dom.description.value;
   });
   return { item, preview, download: dom.download, tiktok: dom.tiktok };
 }
 
-function renderParts() {
-  const view = job.id + ":" + job.count;
+function renderParts(current) {
+  const view = current.id + ":" + current.count;
   if (displayed === view) return;
+  clearPreviews();
   displayed = view;
-  const videoId = new URL(job.url).searchParams.get("v");
-  const key = "yovidtik:notes:v2:" + videoId + ":" + job.count;
+  const videoId = current.kind === "merge" ? "merge:" + (current.source_id || current.id) : new URL(current.url).searchParams.get("v");
+  const key = "yovidtik:notes:v2:" + videoId + ":" + current.count;
   const existing = readValue(key);
   const notes = Array.isArray(existing) ? existing : [];
 
-  segmentControls = job.parts.map((part, index) => {
+  segmentControls = current.parts.map((part, index) => {
     const description = typeof notes[index] === "string" ? notes[index] : "";
-    return createPartCard(part, description, (value) => {
+    return createPartCard(current, part, description, (value) => {
       notes[index] = value;
       const saved = writeValue(key, notes);
       message("save-status", saved ? "Đã lưu mô tả trong trình duyệt." : "Mô tả được giữ đến khi đóng trang.");
@@ -485,41 +665,64 @@ function renderParts() {
   }
 }
 
-function renderJob() {
-  const hasParts = job.parts.length > 0;
+function renderResults(current) {
+  const hasParts = Boolean(current?.parts.length);
   ui.result.hidden = !hasParts;
   ui.empty.hidden = hasParts;
   ui.total.hidden = !hasParts;
-  ui.total.textContent = job.count + " phần";
-  ui["video-title"].textContent = job.title;
-  showProgress("download", job.status === "downloading", job.progress, job.progress_label || "Đang tải video nguồn…");
-  showProgress("cut", job.status === "cutting", job.progress, job.progress_label || "Đang cắt video…");
-  message("form-error", job.error);
+  ui.total.textContent = hasParts ? current.count + " phần" : "";
+  ui["video-title"].textContent = current?.title || "";
   if (hasParts) {
-    renderParts();
+    renderParts(current);
     for (const control of segmentControls) {
-      control.download.hidden = job.status !== "done";
-      control.tiktok.hidden = job.status !== "done";
+      control.download.hidden = current.status !== "done";
+      control.tiktok.hidden = current.status !== "done";
     }
+  } else if (displayed) {
+    clearPreviews();
   }
-  refreshSourceControls();
-  const output = job.output_path || (job.output_root ? job.output_root + "\\" + job.id : "output/" + job.id);
-  message("cut-status", job.status === "done" ? "Đã lưu " + job.count + " video trong " + output : "");
+}
+
+function showOutput(id, current) {
+  const output = current?.output_path || (current?.output_root ? current.output_root + "\\" + current.id : "");
+  message(id, current?.status === "done" ? "Đã lưu " + current.count + " video trong " + output : "");
+}
+
+function selectWorkflow(workflow) {
+  if (activeWorkflow !== workflow) clearPreviews();
+  activeWorkflow = workflow;
+  const isMerge = workflow === "merge";
+  if (!isMerge) ui["audio-preview"].pause();
+  for (const name of ["youtube", "merge"]) {
+    const selected = name === workflow;
+    ui[name + "-tab"].setAttribute("aria-selected", String(selected));
+    ui[name + "-tab"].tabIndex = selected ? 0 : -1;
+    ui[name + "-workspace"].hidden = !selected;
+  }
+  const workspace = ui[workflow + "-workspace"];
+  if (ui["results-panel"].parentElement !== workspace) workspace.append(ui["results-panel"]);
+  ui["empty-hint"].textContent = isMerge ? "Bấm Ghép và chia mốc để xem các phần đã ghép." : "Bấm Chia mốc để xem danh sách phần.";
+  renderResults(isMerge ? preparedMerge() : job);
+  writeValue(lastWorkflowKey, workflow);
 }
 
 function assignJob(next) {
-  if (next.id !== job?.id || next.count !== job?.count) {
-    clearPreviews();
-  }
   job = next;
-  renderJob();
+  showProgress("download", job.status === "downloading", job.progress, job.progress_label || "Đang tải video nguồn…");
+  showProgress("cut", job.status === "cutting", job.progress, job.progress_label || "Đang cắt video…");
+  message("form-error", job.error);
+  refreshSourceControls();
+  showOutput("cut-status", job);
+  if (activeWorkflow === "youtube") renderResults(job);
 }
 
-async function followJob() {
-  while (job.status === "downloading" || job.status === "cutting") {
+async function followJob(current = job, apply = assignJob) {
+  while (["downloading", "cutting", "processing"].includes(current.status)) {
     await new Promise((resolve) => setTimeout(resolve, 750));
-    assignJob(await api("/api/jobs/" + job.id));
+    current = await api("/api/jobs/" + current.id);
+    apply(current);
   }
+  return current;
 }
 
 async function begin(mode) {
@@ -555,17 +758,24 @@ async function begin(mode) {
   }
 }
 
-async function runCut() {
-  if (operating || !canCut()) return;
+async function runCut(workflow) {
+  const merge = workflow === "merge";
+  const current = merge ? preparedMerge() : job;
+  if (operating || (merge ? ui["merge-cut"].disabled : !canCut())) return;
+  const assign = merge ? assignMediaJob : assignJob;
+  const errorId = merge ? "media-error" : "form-error";
+  const progressId = merge ? "merge-cut" : "cut";
+  const speed = Number(ui[merge ? "merge-speed" : "export-speed"].value);
   setOperating(true);
-  message("form-error", "");
-  showProgress("cut", true, 0, "Đang chuẩn bị cắt…");
+  message(errorId, "");
+  showProgress(progressId, true, 0, "Đang chuẩn bị xuất video…");
   try {
-    assignJob(await api("/api/jobs/" + job.id + "/cut", { speed: Number(ui["export-speed"].value) }));
-    await followJob();
+    const next = await api("/api/jobs/" + current.id + "/cut", { speed });
+    assign(next);
+    await followJob(next, assign);
   } catch (error) {
-    showProgress("cut", false);
-    message("form-error", error.message);
+    showProgress(progressId, false);
+    message(errorId, error.message);
   } finally {
     setOperating(false);
   }
@@ -577,7 +787,7 @@ async function restoreJob() {
   setOperating(true);
   try {
     const previous = await api("/api/jobs/" + id);
-    ui["source-url"].value = previous.url;
+    if (!ui["source-url"].value) ui["source-url"].value = previous.url;
     if (previous.count) ui.count.value = previous.count;
     assignJob(previous);
     await followJob();
@@ -592,11 +802,38 @@ ui["source-form"].addEventListener("submit", (event) => {
   event.preventDefault();
   void begin("split");
 });
-ui.cut.addEventListener("click", () => void runCut());
+ui.cut.addEventListener("click", () => void runCut("youtube"));
 ui["download-source"].addEventListener("click", () => void begin("download"));
 ui["source-url"].addEventListener("input", refreshSourceControls);
+ui["media-form"].addEventListener("submit", (event) => {
+  event.preventDefault();
+  void runMedia("merge");
+});
+ui["extract-audio"].addEventListener("click", () => void runMedia("audio"));
+ui["audio-preview"].addEventListener("play", () => activePreview?.video.pause());
+ui["pick-video"].addEventListener("click", () => void pickVideo());
+ui["merge-cut"].addEventListener("click", () => void runCut("merge"));
+for (const id of ["merge-url", "local-video-path", "merge-basis", "merge-count"]) {
+  ui[id].addEventListener("input", () => {
+    message("media-error", "");
+    refreshMediaControls();
+  });
+}
+for (const workflow of ["youtube", "merge"]) {
+  const tab = ui[workflow + "-tab"];
+  tab.addEventListener("click", () => selectWorkflow(workflow));
+  tab.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const next = event.key === "Home" || (event.key !== "End" && workflow === "merge") ? "youtube" : "merge";
+    selectWorkflow(next);
+    ui[next + "-tab"].focus();
+  });
+}
 ui.count.addEventListener("input", refreshSourceControls);
-ui["export-speed"].addEventListener("input", () => tuneSlider(ui["export-speed"], ui["export-speed-value"], speedLabel(ui["export-speed"].value)));
+for (const id of ["export-speed", "merge-speed"]) {
+  ui[id].addEventListener("input", () => tuneSlider(ui[id], ui[id + "-value"], speedLabel(ui[id].value)));
+}
 ui["open-settings"].addEventListener("click", () => void openSettings());
 ui["close-settings"].addEventListener("click", () => ui["settings-dialog"].close());
 ui["settings-form"].addEventListener("submit", (event) => void saveSettings(event));
@@ -613,9 +850,12 @@ document.addEventListener("visibilitychange", () => {
 
 if (location.protocol === "file:") {
   ui["source-form"].hidden = true;
+  ui["workflow-tabs"].hidden = true;
+  ui["results-panel"].hidden = true;
   ui["open-settings"].disabled = true;
   ui.startup.hidden = false;
 } else {
   yoVidTikTikTok.init();
-  void restoreJob();
+  selectWorkflow(readValue(lastWorkflowKey) === "merge" ? "merge" : "youtube");
+  void restoreJob().then(restoreMedia);
 }

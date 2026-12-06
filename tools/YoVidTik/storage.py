@@ -6,6 +6,8 @@ import stat
 
 JOB_ID = re.compile(r"[a-f0-9]{16}")
 SOURCE_FILE = re.compile(r"(?:source\.mp4|download\.[A-Za-z0-9.-]+)")
+MEDIA_FILES: dict[str, str] = {"audio": "am-thanh.m4a", "merge": "video-ghep-am-thanh.mp4"}
+MERGE_VIDEO_TEMP: str = "video-silent.partial.mp4"
 
 
 class StorageError(Exception):
@@ -116,7 +118,7 @@ class Storage:
             if not JOB_ID.fullmatch(manifest.stem):
                 continue
             job: dict | None = self.read_job(manifest.stem)
-            if not job or job.get("url") != url or job.get("status") not in {"downloaded", "ready", "done"}:
+            if not job or job.get("kind") == "merge" or job.get("url") != url or job.get("status") not in {"downloaded", "ready", "done"}:
                 continue
             source_id: str = job.get("source_id", job["id"])
             if JOB_ID.fullmatch(source_id) and (Path(job["cache_root"]) / source_id / "source.mp4").is_file():
@@ -156,7 +158,14 @@ class Storage:
         count: int = job["count"]
         if type(count) is not int or not 0 <= count <= 20:
             raise ValueError("Invalid job clip count.")
-        clip_files: re.Pattern[str] = re.compile("|".join(rf"phan-{number:02}\.mp4" for number in range(1, count + 1)) or r"(?!)")
+        media_name: str | None = MEDIA_FILES.get(job.get("kind"))
+        if media_name and "basis" not in job:
+            names: list[str] = [media_name, media_name + ".partial"]
+            if job["kind"] == "merge":
+                names.append(MERGE_VIDEO_TEMP)
+        else:
+            names = [f"phan-{number:02}.mp4" for number in range(1, count + 1)]
+        output_files: re.Pattern[str] = re.compile("|".join(map(re.escape, names)) or r"(?!)")
 
         def remove_files(directory: Path, pattern: re.Pattern[str], remove_dir: bool = False) -> None:
             nonlocal deleted, failures
@@ -192,11 +201,11 @@ class Storage:
         if real_directory(cache_job):
             for partial in cache_job.glob("cut-*"):
                 if re.fullmatch(r"cut-[a-f0-9]{8}", partial.name):
-                    remove_files(partial, clip_files, remove_dir=True)
+                    remove_files(partial, output_files, remove_dir=True)
         remove_files(cache_job, SOURCE_FILE)
-        remove_files(output_job, clip_files, remove_dir=True)
+        remove_files(output_job, output_files, remove_dir=True)
         if real_directory(output):
             for partial in output.glob(f".yovidtik-{job['id']}-*"):
                 if re.fullmatch(r"\.yovidtik-[a-f0-9]{16}-[a-f0-9]{8}", partial.name):
-                    remove_files(partial, clip_files, remove_dir=True)
+                    remove_files(partial, output_files, remove_dir=True)
         return deleted, failures

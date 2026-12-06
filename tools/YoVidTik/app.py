@@ -20,16 +20,16 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 import webbrowser
 
 from progress import ProgressTimeout, stream_command
-from storage import Storage, StorageError, folder
+from storage import MEDIA_FILES, Storage, StorageError, folder
 from tiktok import CALLBACK, OAUTH_COOKIE, SCOPES, TikTok, TikTokError
 
 
 ROOT: Path = Path(__file__).resolve().parent
 STORAGE: Storage
 VIDEO_ID = re.compile(r"[A-Za-z0-9_-]{11}")
-JOB_ROUTE = re.compile(r"/api/jobs/([a-f0-9]{16})(/cut)?")
+JOB_ROUTE = re.compile(r"/api/jobs/([a-f0-9]{16})(/cut|/split)?")
 SOURCE_ROUTE = re.compile(r"/source/([a-f0-9]{16})")
-OUTPUT_ROUTE = re.compile(r"/output/([a-f0-9]{16})/(phan-\d{2}\.mp4)")
+OUTPUT_ROUTE = re.compile(r"/output/([a-f0-9]{16})/(phan-\d{2}\.mp4|am-thanh\.m4a|video-ghep-am-thanh\.mp4)")
 TIKTOK_CLIP_ROUTE = re.compile(r"/api/tiktok/clip/([a-f0-9]{16})/([1-9][0-9]?)/(prepare|send|status)")
 WEB_ROUTES: dict[str, str] = {
     "/": "index.html",
@@ -55,6 +55,8 @@ PAGE_POLICY: str = "default-src 'self'; object-src 'none'; frame-ancestors 'none
 DURATION = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
 VIDEO_STREAM = re.compile(r"Stream .* Video: (\w+)")
 AUDIO_STREAM = re.compile(r"Stream .* Audio: (\w+)")
+LOCAL_VIDEO_FILTER: str = "*.mp4 *.mov *.m4v *.mkv *.webm *.avi *.mpeg *.mpg *.ts *.mts *.m2ts *.flv *.wmv *.ogv *.3gp"
+LOCAL_VIDEO_FORMATS: str = "mov,matroska,webm,avi,mpeg,mpegts,flv,asf,ogg"
 LOCK = Lock()
 WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="yovidtik")
 ACTIVE: str | None = None
@@ -154,11 +156,13 @@ def progress_run(command: list[str], report: Callable[[str], bool], message: str
         raise VideoError(message)
 
 
-def download_source(job: dict) -> tuple[str, int]:
+def download_media(job: dict, audio_only: bool = False) -> tuple[Path, str]:
     job_dir: Path = cache_job(job)
-    ffmpeg: str | None = yt_ffmpeg()
+    ffmpeg: str | None = yt_ffmpeg() if not audio_only else None
     progressive: str = "b[height<=1080][ext=mp4][vcodec^=avc1]/b[height<=1080]/b"
     selection: str = f"bv[height<=1080][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/{progressive}" if ffmpeg else progressive
+    if audio_only:
+        selection = "ba[ext=m4a]/ba/b"
     command: list[str] = DOWNLOADER + [
         "--ignore-config", "--no-playlist", "--newline", "--progress", "--progress-delta", "0.25",
         "--no-cache-dir", "--no-warnings", "--socket-timeout", "20", "--retries", "2", "--fragment-retries", "2",
@@ -194,25 +198,32 @@ def download_source(job: dict) -> tuple[str, int]:
         index: int = streams.setdefault(stream, len(streams) + 1)
         total = data.get("total_bytes") or data.get("total_bytes_estimate")
         downloaded = data.get("downloaded_bytes")
-        label: str = "Đang tải video…" if index == 1 else f"Đang tải luồng {index}…"
+        label: str = "Đang tải âm thanh từ YouTube…" if audio_only else "Đang tải video…"
+        if index > 1:
+            label = f"Đang tải luồng {index}…"
         percent: int | None = None
         if data.get("status") == "finished":
             percent = 100
-            label = "Đang chuẩn bị video nguồn…"
+            label = "Đang chuẩn bị âm thanh nguồn…" if audio_only else "Đang chuẩn bị video nguồn…"
         elif isinstance(total, (int, float)) and total > 0 and isinstance(downloaded, (int, float)):
             percent = max(0, min(99, int(downloaded * 100 / total)))
         set_progress(job, percent, label)
         return True
 
-    failure: str = "Không tải được video từ YouTube. Hãy kiểm tra link, quyền xem và kết nối mạng."
+    failure: str = "Không tải được âm thanh từ YouTube." if audio_only else "Không tải được video từ YouTube."
+    failure += " Hãy kiểm tra link, quyền xem và kết nối mạng."
     progress_run(command + ["--", job["url"]], report, failure)
     downloaded: Path = Path(metadata.get("yovidtik-file", "")).resolve()
-    title: str = metadata.get("yovidtik-title", "Video YouTube")
     if downloaded.parent != job_dir.resolve() or not downloaded.is_file():
         raise VideoError(failure)
+    return downloaded, metadata.get("yovidtik-title", "Video YouTube")
+
+
+def download_source(job: dict) -> tuple[str, int]:
+    downloaded, title = download_media(job)
     set_progress(job, None, "Đang chuẩn bị video để xem trước…")
 
-    source: Path = job_dir / "source.mp4"
+    source: Path = source_file(job)
     original = probe(downloaded)
     if downloaded.suffix.lower() == ".mp4" and original[1] == "h264" and original[2] in {None, "aac"}:
         downloaded.replace(source)
@@ -228,22 +239,35 @@ def download_source(job: dict) -> tuple[str, int]:
     return title, probe(source)[0]
 
 
-def probe(path: Path) -> tuple[int, str, str | None]:
+def inspect_media(path: Path) -> tuple[int, str | None, str | None]:
     result = run([FFMPEG, "-nostdin", "-hide_banner", "-i", str(path)], timeout=30)
     duration = DURATION.search(result.stderr)
     video = VIDEO_STREAM.search(result.stderr)
     audio = AUDIO_STREAM.search(result.stderr)
-    if not duration or not video:
-        raise VideoError("Không đọc được thời lượng hoặc hình ảnh của video.")
+    if not duration:
+        raise VideoError("Không đọc được thời lượng của tệp.")
     hours, minutes, seconds = duration.groups()
     total_ms: int = round((int(hours) * 3600 + int(minutes) * 60 + float(seconds)) * 1000)
     if total_ms <= 0:
-        raise VideoError("Video có thời lượng không hợp lệ.")
-    return total_ms, video[1], audio[1] if audio else None
+        raise VideoError("Tệp có thời lượng không hợp lệ.")
+    return total_ms, video[1] if video else None, audio[1] if audio else None
+
+
+def probe(path: Path) -> tuple[int, str, str | None]:
+    duration, video, audio = inspect_media(path)
+    if not video:
+        raise VideoError("Không đọc được hình ảnh của video.")
+    return duration, video, audio
+
+
+def part_count(value: object) -> int:
+    if type(value) is not int or not 1 <= value <= 20:
+        raise VideoError("Số phần phải là số nguyên từ 1 đến 20.")
+    return value
 
 
 def split_ranges(milliseconds: int, count: int) -> list[dict]:
-    if milliseconds < count * 250:
+    if count > 1 and milliseconds < count * 250:
         raise VideoError("Video quá ngắn cho số phần đã chọn. Hãy giảm số phần.")
     return [
         {"number": index + 1, "start_ms": round(milliseconds * index / count), "end_ms": round(milliseconds * (index + 1) / count)}
@@ -268,8 +292,16 @@ def source_file(job: dict) -> Path:
 
 
 def split_job(job: dict, count: int) -> dict:
+    parts: list[dict] = split_ranges(job["duration_ms"], count)
+    if adjustment := job.get("adjustment"):
+        if adjustment["kind"].endswith("_cut"):
+            parts[-1]["adjustment"] = adjustment
+        else:
+            for part in parts:
+                if part["end_ms"] > adjustment["from_ms"]:
+                    part["adjustment"] = adjustment
     return {
-        "status": "ready", "count": count, "parts": split_ranges(job["duration_ms"], count),
+        "status": "ready", "count": count, "parts": parts,
         "progress": 100, "error": "", "completed": 0,
     }
 
@@ -277,13 +309,22 @@ def split_job(job: dict, count: int) -> dict:
 def refresh_job(job: dict) -> dict:
     if job["id"] == ACTIVE:
         return job
-    if job["status"] == "downloading":
+    if job["status"] == "processing":
+        media: Path = output_job(job) / MEDIA_FILES[job["kind"]]
+        if "basis" not in job and media.is_file():
+            job.update(status="exported", progress=100, output_path=str(media))
+        else:
+            job.update(status="error", progress=None, error="Máy chủ đã dừng khi đang xử lý. Hãy thử lại.")
+        STORAGE.write_job(job)
+    elif job["status"] == "downloading":
         job.update(status="error", error="Máy chủ đã dừng khi đang tải video. Hãy thử tải lại.")
         STORAGE.write_job(job)
     elif job["status"] == "cutting":
         target: Path = output_job(job)
         finished: bool = job["parts"] and all((target / clip_name(part["number"])).is_file() for part in job["parts"])
         job.update(status="done" if finished else "ready", completed=len(job["parts"]) if finished else 0, progress=100 if finished else None)
+        if finished:
+            job["output_path"] = str(target)
         job["error"] = "" if finished else "Máy chủ đã dừng khi đang cắt. Bạn có thể thử lại."
         STORAGE.write_job(job)
     return job
@@ -322,12 +363,16 @@ def download_job(job: dict) -> None:
             ACTIVE = None
 
 
-def report_failure(job: dict, error: Exception, status: str) -> None:
+def failure_details(error: Exception, status: str) -> dict:
     if not isinstance(error, VideoError):
         import traceback
         traceback.print_exc()
     message: str = str(error) if isinstance(error, VideoError) else "Xử lý video bị lỗi. Hãy kiểm tra log của YoVidTik."
-    update_job(job, status=status, error=message, completed=0, progress=None)
+    return {"status": status, "error": message, "completed": 0, "progress": None}
+
+
+def report_failure(job: dict, error: Exception, status: str) -> None:
+    update_job(job, **failure_details(error, status))
 
 
 def cut_job(job: dict) -> None:
@@ -387,7 +432,148 @@ def cut_job(job: dict) -> None:
                 ACTIVE = None
 
 
-def pick_directory(initial: Path) -> str:
+def read_local_path(raw: object) -> Path:
+    if not isinstance(raw, str) or not raw.strip() or len(raw) > 2048 or "\0" in raw:
+        raise VideoError("Hãy nhập đường dẫn đầy đủ đến tệp video hoặc chọn tệp trên máy.")
+    try:
+        path: Path = Path(os.path.expandvars(raw.strip().strip('"'))).expanduser()
+    except (RuntimeError, ValueError) as error:
+        raise VideoError("Đường dẫn video không hợp lệ.") from error
+    if not path.is_absolute() or (os.name == "nt" and path.drive.startswith("\\\\")):
+        raise VideoError(r"Hãy dùng đường dẫn trên ổ đĩa của máy, ví dụ D:\Video\clip.mp4.")
+    return path
+
+
+def local_video(raw: object) -> Path:
+    path: Path = read_local_path(raw)
+    try:
+        if path.is_dir():
+            raise VideoError("Đường dẫn này là thư mục. Bấm nút chọn tệp để chọn một video trong thư mục.")
+        if path.is_file() and "*" + path.suffix.lower() in LOCAL_VIDEO_FILTER.split():
+            return path
+    except OSError as error:
+        raise VideoError("Không mở được đường dẫn video đã nhập.") from error
+    raise VideoError("Không tìm thấy tệp video hỗ trợ. Hãy chọn một tệp như MP4, MOV, MKV hoặc WebM.")
+
+
+def prepare_merge(job: dict, audio: Path, video: Path) -> None:
+    cache: Path = cache_job(job)
+    silent: Path = cache / "download.video.mp4"
+    partial: Path = cache / "download.merge.mp4"
+    created_cache: bool = False
+    details: dict = {}
+    try:
+        cache.mkdir()
+        created_cache = True
+        details = merge_audio(job, video, audio, silent, partial)
+        details.update(status="downloaded", count=0, progress=100)
+        try:
+            details.update(split_job(details, job["count"]))
+        except VideoError as error:
+            details["error"] = str(error)
+        partial.rename(source_file(job))
+    except Exception as error:
+        details = failure_details(error, "error")
+    finally:
+        try:
+            if created_cache:
+                silent.unlink(missing_ok=True)
+                partial.unlink(missing_ok=True)
+        finally:
+            finish_media(job, details)
+
+
+def merge_audio(job: dict, video: Path, audio: Path, silent: Path, partial: Path) -> dict:
+    command: list[str] = [FFMPEG, "-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file"]
+    audio_ms, _, audio_codec = inspect_media(audio)
+    if not audio_codec:
+        raise VideoError("Không tìm thấy luồng âm thanh YouTube. Hãy thử tách lại.")
+    # Measure the video alone so a longer original audio track cannot extend the export.
+    video_encode: list[str] = ["-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+    checked_run(command + [
+        "-format_whitelist", LOCAL_VIDEO_FORMATS, "-i", str(video), "-map", "0:V:0", "-map_chapters", "-1",
+        "-vf", "pad=ceil(iw/2)*2:ceil(ih/2)*2", *video_encode, str(silent),
+    ], 2400, "Không đọc được hình ảnh. Hãy kiểm tra tệp video đã chọn.")
+    video_ms: int = probe(silent)[0]
+    set_progress(job, None, "Đang đồng bộ hình ảnh và âm thanh…")
+    basis: str = job["basis"]
+    duration_ms: int = video_ms if basis == "video" else audio_ms
+    duration: str = f"{duration_ms / 1000:.3f}"
+    adjustment: dict | None = None
+    options: list[str] = []
+    if basis == "video":
+        options.extend(["-c:v", "copy", "-af", f"apad,atrim=duration={duration}", "-c:a", "aac", "-b:a", "192k"])
+        if audio_ms != video_ms:
+            adjustment = {"kind": "audio_pad" if audio_ms < video_ms else "audio_cut", "from_ms": min(audio_ms, video_ms)}
+    else:
+        options.extend(["-c:a", "copy"])
+        if video_ms != audio_ms:
+            adjustment = {"kind": "video_pad" if video_ms < audio_ms else "video_cut", "from_ms": min(video_ms, audio_ms)}
+            # Re-encode when changing picture length to cut at an exact frame or append black.
+            if video_ms < audio_ms:
+                options.extend(["-vf", f"tpad=stop_mode=add:color=black:stop_duration={duration}"])
+            options.extend([*video_encode, "-t", duration])
+        else:
+            options.extend(["-c:v", "copy"])
+    checked_run(command + [
+        "-i", str(silent), "-protocol_whitelist", "file", "-i", str(audio), "-map", "0:V:0", "-map", "1:a:0",
+        *options, "-movflags", "+faststart", str(partial),
+    ], 2400, "Không ghép được âm thanh vào video đã chọn.")
+    probe(partial)
+    return {"duration_ms": duration_ms, "video_ms": video_ms, "audio_ms": audio_ms, "adjustment": adjustment}
+
+
+def export_audio(job: dict, source: Path | None) -> None:
+    directory: Path = output_job(job)
+    target: Path = directory / MEDIA_FILES["audio"]
+    partial: Path = directory / (target.name + ".partial")
+    cache: Path = cache_job(job)
+    created_cache: bool = False
+    created_output: bool = False
+    details: dict = {}
+    try:
+        if source is None:
+            cache.mkdir()
+            created_cache = True
+            source, _ = download_media(job, audio_only=True)
+        directory.mkdir()
+        created_output = True
+        command: list[str] = [FFMPEG, "-nostdin", "-y", "-v", "error", "-protocol_whitelist", "file"]
+        set_progress(job, None, "Đang tách âm thanh…")
+        _, _, codec = inspect_media(source)
+        audio_options: list[str] = ["-c:a", "copy"] if codec == "aac" else ["-c:a", "aac", "-b:a", "192k"]
+        checked_run(command + [
+            "-i", str(source), "-map", "0:a:0", "-vn", *audio_options, "-movflags", "+faststart", "-f", "ipod", str(partial),
+        ], 2400, "Không tách được âm thanh. Hãy kiểm tra video YouTube có luồng âm thanh.")
+        partial.rename(target)
+        details = {"status": "exported", "progress": 100, "output_path": str(target)}
+    except Exception as error:
+        details = failure_details(error, "error")
+    finally:
+        try:
+            if created_output:
+                partial.unlink(missing_ok=True)
+                if not target.is_file():
+                    directory.rmdir()
+        finally:
+            try:
+                if created_cache:
+                    shutil.rmtree(cache, ignore_errors=True)
+            finally:
+                finish_media(job, details)
+
+
+def finish_media(job: dict, details: dict) -> None:
+    global ACTIVE
+    with LOCK:
+        try:
+            job.update(details)
+            STORAGE.write_job(job)
+        finally:
+            ACTIVE = None
+
+
+def pick_path(initial: Path, video: bool = False) -> str:
     script: str = """
 import sys
 import tkinter as tk
@@ -396,17 +582,20 @@ root = tk.Tk()
 try:
     root.withdraw()
     root.attributes("-topmost", True)
-    picked = filedialog.askdirectory(parent=root, initialdir=sys.argv[1], title="Chọn thư mục cho YoVidTik")
+    if sys.argv[2]:
+        picked = filedialog.askopenfilename(parent=root, initialdir=sys.argv[1], title="Chọn video của bạn", filetypes=[("Video", sys.argv[2])])
+    else:
+        picked = filedialog.askdirectory(parent=root, initialdir=sys.argv[1], title="Chọn thư mục cho YoVidTik")
     if picked:
         print(picked)
 finally:
     root.destroy()
 """
-    result = run([sys.executable, "-X", "utf8", "-c", script, str(initial)], timeout=300)
+    result = run([sys.executable, "-X", "utf8", "-c", script, str(initial), LOCAL_VIDEO_FILTER if video else ""], timeout=300)
     if result.returncode:
-        raise VideoError("Không mở được hộp thoại chọn thư mục. Bạn có thể nhập đường dẫn trực tiếp.")
+        raise VideoError("Không mở được hộp thoại. Bạn có thể nhập đường dẫn trực tiếp.")
     picked: str = result.stdout.strip()
-    return str(folder(picked)) if picked else ""
+    return str(local_video(picked) if video else folder(picked)) if picked else ""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -529,10 +718,15 @@ class Handler(BaseHTTPRequestHandler):
         if match := OUTPUT_ROUTE.fullmatch(path):
             with LOCK:
                 job = STORAGE.read_job(match[1])
-                clip: Path | None = output_job(job) / match[2] if job and job["status"] == "done" else None
-            if clip and clip.is_file():
+                name: str = match[2]
+                output: Path | None = None
+                if job and job["status"] == "done" and name.startswith("phan-"):
+                    output = output_job(job) / name
+                elif job and job["status"] == "exported" and name == MEDIA_FILES.get(job.get("kind")):
+                    output = output_job(job) / name
+            if output and output.is_file():
                 preview: bool = parse_qs(urlsplit(self.path).query).get("preview") == ["1"]
-                self.serve_file(clip, head, download=not preview)
+                self.serve_file(output, head, download=not preview)
                 return
         self.send_data(encode_json({"error": "Không tìm thấy dữ liệu."}), "application/json; charset=utf-8", 404, head=head)
 
@@ -547,6 +741,10 @@ class Handler(BaseHTTPRequestHandler):
             payload = self.read_payload()
             if path == "/api/jobs":
                 self.create_job(payload)
+            elif path == "/api/media":
+                self.start_media(payload)
+            elif path == "/api/media/pick":
+                self.choose_video(payload)
             elif path == "/api/settings":
                 self.save_settings(payload)
             elif path == "/api/settings/pick":
@@ -560,8 +758,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(self.tiktok().account())
             elif match := TIKTOK_CLIP_ROUTE.fullmatch(path):
                 self.tiktok_clip(match[1], int(match[2]), match[3], payload)
-            elif (match := JOB_ROUTE.fullmatch(path)) and match[2]:
+            elif (match := JOB_ROUTE.fullmatch(path)) and match[2] == "/cut":
                 self.start_cut(match[1], payload)
+            elif match and match[2] == "/split":
+                self.resplit_merge(match[1], payload)
             else:
                 self.json_response({"error": "Không tìm thấy thao tác."}, 404)
         except TikTokError as error:
@@ -574,7 +774,7 @@ class Handler(BaseHTTPRequestHandler):
         output: Path = folder(payload.get("output"))
         with LOCK:
             if ACTIVE is not None:
-                self.json_response({"error": "Hãy đợi thao tác tải hoặc cắt hoàn tất trước khi đổi thư mục."}, 409)
+                self.json_response({"error": "Hãy đợi thao tác xử lý hoàn tất trước khi đổi thư mục."}, 409)
                 return
             STORAGE.set_paths(cache, output)
             settings: dict = STORAGE.settings()
@@ -586,14 +786,25 @@ class Handler(BaseHTTPRequestHandler):
             raise StorageError("Hãy chọn loại thư mục cần đổi.")
         with LOCK:
             initial: Path = STORAGE.cache if kind == "cache" else STORAGE.output
-        self.json_response({"path": pick_directory(initial)})
+        self.json_response({"path": pick_path(initial)})
+
+    def choose_video(self, payload: dict) -> None:
+        raw: object = payload.get("path", "")
+        initial: Path = read_local_path(raw) if raw else Path.home()
+        try:
+            initial = initial if initial.is_dir() else initial.parent
+            if not initial.is_dir():
+                raise VideoError("Không tìm thấy thư mục. Hãy kiểm tra đường dẫn hoặc để trống để mở hộp thoại.")
+        except OSError as error:
+            raise VideoError("Không mở được thư mục video.") from error
+        self.json_response({"path": pick_path(initial, video=True)})
 
     def purge_videos(self, payload: dict) -> None:
         if payload.get("confirm") is not True:
             raise StorageError("Cần xác nhận trước khi xóa video.")
         with LOCK:
             if ACTIVE is not None or (self.server.tiktok is not None and self.server.tiktok.sending):
-                self.json_response({"error": "Hãy đợi thao tác tải, cắt hoặc gửi TikTok hoàn tất trước khi xóa."}, 409)
+                self.json_response({"error": "Hãy đợi thao tác xử lý hoặc gửi TikTok hoàn tất trước khi xóa."}, 409)
                 return
             result: dict = STORAGE.purge()
         self.json_response(result)
@@ -617,9 +828,7 @@ class Handler(BaseHTTPRequestHandler):
         mode = payload.get("mode", "split")
         if mode not in ("download", "split"):
             raise VideoError("Thao tác tải hoặc chia video chưa hợp lệ.")
-        count = payload.get("count") if mode == "split" else 0
-        if mode == "split" and (type(count) is not int or not 1 <= count <= 20):
-            raise VideoError("Số phần phải là số nguyên từ 1 đến 20.")
+        count: int = part_count(payload.get("count")) if mode == "split" else 0
         url: str = youtube_url(payload.get("url"))
         allow_download: bool = mode == "download" or "mode" not in payload or payload.get("allow_download") is True
 
@@ -692,6 +901,74 @@ class Handler(BaseHTTPRequestHandler):
             WORKER.submit(cut_job, job)
         self.send_data(response, "application/json; charset=utf-8", 202)
 
+    def start_media(self, payload: dict) -> None:
+        global ACTIVE
+        kind: object = payload.get("kind")
+        if kind not in ("audio", "merge"):
+            raise VideoError("Hãy chọn tách âm thanh hoặc ghép vào video.")
+        url: str = youtube_url(payload.get("url"))
+        video: Path | None = local_video(payload.get("path")) if kind == "merge" else None
+        count: int = part_count(payload.get("count", 1)) if kind == "merge" else 0
+        basis: object = payload.get("basis", "video")
+        if kind == "merge" and basis not in ("video", "audio"):
+            raise VideoError("Hãy chọn lấy video hoặc âm thanh làm gốc.")
+        with LOCK:
+            if ACTIVE is not None:
+                self.json_response({"error": "Đang xử lý một video khác. Hãy thử lại sau."}, 409)
+                return
+            source: Path | None = None
+            label: str = "Đang tìm âm thanh trên YouTube…"
+            if kind == "audio":
+                cached: dict | None = STORAGE.find_source(url)
+                if cached:
+                    source = source_file(cached)
+                    label = "Đang tách âm thanh…"
+            else:
+                audio_id: object = payload.get("audio_id")
+                audio: dict | None = STORAGE.read_job(audio_id) if isinstance(audio_id, str) and re.fullmatch(r"[a-f0-9]{16}", audio_id) else None
+                if audio and audio.get("kind") == "audio" and audio["url"] == url and refresh_job(audio)["status"] == "exported":
+                    source = output_job(audio) / MEDIA_FILES["audio"]
+                if source is None or not source.is_file():
+                    raise VideoError("Hãy tách âm thanh từ link YouTube này trước khi ghép.")
+                label = "Đang chuẩn bị hình ảnh từ video của bạn…"
+            job_id: str = secrets.token_hex(8)
+            job: dict = {
+                "id": job_id, "kind": kind, "url": url, "status": "processing", "count": count, "parts": [],
+                "progress": None, "progress_label": label, "error": "",
+                "cache_root": str(STORAGE.cache), "output_root": str(STORAGE.output),
+            }
+            if video is not None:
+                job.update(basis=basis, audio_id=audio_id, title=video.name)
+            try:
+                STORAGE.write_job(job)
+            except OSError as error:
+                raise StorageError("Không lưu được thông tin xuất tệp của YoVidTik.") from error
+            ACTIVE = job_id
+            response: bytes = encode_json(job)
+            if video is None:
+                WORKER.submit(export_audio, job, source)
+            else:
+                WORKER.submit(prepare_merge, job, source, video)
+        self.send_data(response, "application/json; charset=utf-8", 202)
+
+    def resplit_merge(self, job_id: str, payload: dict) -> None:
+        count: int = part_count(payload.get("count"))
+        with LOCK:
+            if ACTIVE is not None:
+                self.json_response({"error": "Đang xử lý một video khác. Hãy thử lại sau."}, 409)
+                return
+            job: dict | None = STORAGE.read_job(job_id)
+            if not job or job.get("kind") != "merge" or refresh_job(job)["status"] not in {"downloaded", "ready", "done"} or not source_file(job).is_file():
+                self.json_response({"error": "Video ghép chưa sẵn sàng để chia mốc."}, 409)
+                return
+            changes: dict = split_job(job, count)
+            if job["status"] == "done":
+                job = {**job, "id": secrets.token_hex(8), "source_id": job.get("source_id", job_id), "output_root": str(STORAGE.output)}
+                job.pop("output_path", None)
+            job.update(changes)
+            STORAGE.write_job(job)
+        self.json_response(job)
+
     def serve_file(self, path: Path, head: bool, download: bool = False) -> None:
         try:
             source = path.open("rb")
@@ -719,7 +996,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
             length: int = end - start + 1
             self.send_response(206 if requested else 200)
-            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Type", "audio/mp4" if path.suffix == ".m4a" else "video/mp4")
             self.send_header("Content-Length", str(length))
             self.send_header("Accept-Ranges", "bytes")
             self.send_header("Cache-Control", "private, max-age=3600")

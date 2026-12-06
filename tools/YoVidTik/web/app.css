@@ -14,7 +14,7 @@
   [hidden] { display: none !important; }
   body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse 760px 460px at 36% 0%, #282037, transparent 83%); }
   a { color: inherit; }
-  button, input, textarea { font: inherit; }
+  button, input, select, textarea { font: inherit; }
   button { cursor: pointer; }
   :focus-visible { outline: 2px solid var(--lavender); outline-offset: 3px; }
   header { border-bottom: 1px solid #352d40; background: #17141f; }
@@ -29,6 +29,11 @@
   h1 span { color: var(--lavender); }
   .intro { margin: 12px 0 30px; color: var(--muted); line-height: 1.55; }
   .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .workflow-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 16px; padding: 4px; border: 1px solid var(--border); border-radius: 12px; background: var(--field); }
+  .workflow-tabs button { flex: 1; min-height: 44px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); background: transparent; font-weight: 700; }
+  .workflow-tabs button:hover { color: var(--lavender); }
+  .workflow-tabs [aria-selected="true"] { color: #23163a; background: var(--lavender); }
+  .workflow-tabs [aria-selected="true"]:hover { color: #23163a; }
   .panel { min-width: 0; border: 1px solid var(--border); border-radius: 17px; background: var(--panel); box-shadow: 0 12px 34px #0b091044; }
   .panel-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 21px; border-bottom: 1px solid var(--border); }
   .panel-title h2 { font-size: 1.06rem; }
@@ -50,6 +55,8 @@
   .primary { width: 100%; min-height: 44px; margin-top: 20px; border: 0; border-radius: 8px; background: var(--lavender); color: #23163a; font-weight: 750; }
   .primary:hover { background: #decaff; }
   .error { margin-top: 12px; font-size: .9rem; line-height: 1.5; color: #ffabbc; }
+  .warning { padding: 9px 12px; border: 1px solid #765630; border-radius: 8px; color: #ffd5a0; background: #34271f; font-size: .9rem; line-height: 1.45; }
+  .segment-warning { margin-bottom: 12px; }
   .empty { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 250px; margin: 14px; padding: 20px; text-align: center; border-radius: 12px; border: 1px dashed #534563; background: radial-gradient(ellipse 155px 110px at 50% 40%, #302541, transparent), #191522; }
   .empty-icon { display: flex; align-items: center; gap: 3px; height: 43px; padding: 0 7px; border: 1px solid #8c70b2; border-radius: 9px; color: var(--lavender); background: #42325b; }
   .empty-icon i { display: block; width: 11px; height: 15px; border: 1px solid currentColor; border-radius: 2px; }
@@ -97,6 +104,17 @@
   .settings-dialog::backdrop { background: #0e0b17b8; }
   .settings-dialog form { display: grid; gap: 15px; }
   .path-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .media-step { display: grid; gap: 10px; }
+  .media-step + .media-step { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .media-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .media-actions > * { min-height: 44px; }
+  .media-actions .primary { width: auto; margin: 0; padding: 0 13px; }
+  #audio-preview { width: min(100%, 420px); }
+  #merge-basis { appearance: none; width: 100%; min-height: 44px; padding: 9px 36px 9px 11px; border: 1px solid var(--border); border-radius: 8px; color: inherit; background: linear-gradient(45deg, transparent 50%, var(--lavender) 50%) right 18px center / 6px 6px no-repeat, linear-gradient(135deg, var(--lavender) 50%, transparent 50%) right 12px center / 6px 6px no-repeat var(--field); }
+  #local-video-hint, #merge-basis-hint, #media-status, #merge-cut-status { margin-top: 7px; }
+  #merge-warning { margin-top: 12px; }
+  #media-form .count-field + .hint { margin-top: 7px; }
+  .legacy-merge { justify-self: start; }
   .settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
   .settings-actions .primary { width: auto; margin: 0; padding: 0 12px; }
   .danger-area { display: grid; gap: 8px; padding: 16px 21px; border-top: 1px solid var(--border); }

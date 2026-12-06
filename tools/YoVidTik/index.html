@@ -45,9 +45,13 @@
 </header>
 <main>
   <h1>Cắt video <span>YouTube.</span></h1>
-  <p class="intro">Dán link, xem trước từng phần từ video nguồn, rồi lưu các clip vào thư mục output.</p>
+  <p class="intro">Dán link YouTube để cắt thành clip hoặc lấy âm thanh ghép vào video của bạn.</p>
   <p id="tiktok-account-status" class="hint tiktok-account-status" role="status" hidden></p>
-  <div class="workspace">
+  <div id="workflow-tabs" class="workflow-tabs" role="tablist" aria-label="Công cụ xử lý video">
+    <button id="youtube-tab" type="button" role="tab" aria-selected="true" aria-controls="youtube-workspace">Cắt video YouTube</button>
+    <button id="merge-tab" type="button" role="tab" aria-selected="false" aria-controls="merge-workspace" tabindex="-1">Ghép âm thanh YouTube</button>
+  </div>
+  <div id="youtube-workspace" class="workspace" role="tabpanel" aria-labelledby="youtube-tab">
     <section class="panel" aria-labelledby="source-title">
       <div class="panel-title"><h2 id="source-title">Video nguồn</h2></div>
       <div id="startup" class="startup" hidden>
@@ -97,12 +101,87 @@
         <p class="error" id="form-error" role="alert" hidden></p>
       </form>
     </section>
-    <section class="panel" aria-labelledby="result-title">
+  </div>
+  <div id="merge-workspace" class="workspace" role="tabpanel" aria-labelledby="merge-tab" hidden>
+    <section id="media-panel" class="panel" aria-labelledby="media-title">
+      <div class="panel-title"><h2 id="media-title">Tách và ghép âm thanh</h2></div>
+      <form id="media-form">
+        <div class="media-step">
+          <div>
+            <label for="merge-url">Link YouTube lấy âm thanh</label>
+            <input id="merge-url" type="text" inputmode="url" placeholder="https://youtu.be/…" maxlength="2048" autocomplete="off" spellcheck="false" required>
+          </div>
+          <div class="media-actions">
+            <button id="extract-audio" class="youtube-link" type="button"><svg class="icon" aria-hidden="true"><use href="#i-volume"></use></svg> Tách âm thanh</button>
+            <a id="download-audio" class="youtube-link" download hidden><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Tải M4A</a>
+          </div>
+          <audio id="audio-preview" controls preload="none" aria-label="Nghe thử âm thanh YouTube" hidden></audio>
+        </div>
+        <div class="media-step">
+          <div>
+            <label for="local-video-path">Video của bạn</label>
+            <div class="path-row">
+              <input id="local-video-path" type="text" maxlength="2048" autocomplete="off" spellcheck="false" placeholder="D:\Video\clip.mp4" aria-describedby="local-video-hint" required>
+              <button id="pick-video" class="youtube-link icon-button" type="button" aria-label="Chọn tệp video trên máy" title="Chọn tệp video trên máy"><svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg></button>
+            </div>
+            <p id="local-video-hint" class="hint">Dán đường dẫn tệp, hoặc dán đường dẫn thư mục rồi bấm nút chọn tệp để mở thư mục đó.</p>
+          </div>
+          <div>
+            <label for="merge-basis">Lấy thời lượng theo</label>
+            <select id="merge-basis" aria-describedby="merge-basis-hint">
+              <option value="video">Lấy video làm gốc</option>
+              <option value="audio">Lấy âm thanh làm gốc</option>
+            </select>
+            <p id="merge-basis-hint" class="hint">Âm thanh dư sẽ bị cắt. Nếu âm thanh ngắn hơn, phần cuối sẽ im lặng.</p>
+          </div>
+          <a id="download-merged" class="youtube-link legacy-merge" download hidden><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Tải bản ghép trước đó</a>
+        </div>
+        <div class="source-options">
+          <div class="source-option">
+            <div class="count-field">
+              <label for="merge-count">Số phần</label>
+              <input id="merge-count" type="number" min="1" max="20" step="1" value="4" required>
+            </div>
+            <p class="hint">Chọn 1 phần để xuất cả video.</p>
+            <div class="source-option-actions">
+              <button id="merge-audio" class="primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-split"></use></svg> Ghép và chia mốc</button>
+            </div>
+          </div>
+          <div class="source-option">
+            <fieldset class="export-options">
+              <legend>Tùy chọn video xuất</legend>
+              <label class="control-label" for="merge-speed"><svg class="icon" aria-hidden="true"><use href="#i-speed"></use></svg> Tốc độ phát</label>
+              <div class="slider-row">
+                <input id="merge-speed" type="range" min="0.5" max="2" step="0.01" value="1">
+                <output id="merge-speed-value" for="merge-speed">1×</output>
+              </div>
+            </fieldset>
+            <div class="source-option-actions">
+              <button id="merge-cut" class="primary" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-cut"></use></svg> Xuất MP4</button>
+            </div>
+          </div>
+        </div>
+        <div class="progress-box" id="media-progress-box" hidden>
+          <div class="progress-meta"><span id="media-label" role="status"></span><span id="media-percent"></span></div>
+          <progress id="media-progress" max="100" aria-label="Tiến độ xử lý âm thanh"></progress>
+        </div>
+        <div class="progress-box cut-progress" id="merge-cut-progress-box" hidden>
+          <div class="progress-meta"><span id="merge-cut-label" role="status"></span><span id="merge-cut-percent"></span></div>
+          <progress id="merge-cut-progress" max="100" aria-label="Tiến độ xuất video đã ghép"></progress>
+        </div>
+        <p id="merge-cut-status" class="hint output-location" role="status" hidden></p>
+        <p id="merge-warning" class="warning" role="status" hidden></p>
+        <p id="media-status" class="hint" role="status" hidden></p>
+        <p id="media-error" class="error" role="alert" hidden></p>
+      </form>
+    </section>
+  </div>
+    <section id="results-panel" class="panel" aria-labelledby="result-title">
       <div class="panel-title"><h2 id="result-title">Danh sách phần</h2><span id="total" class="total" role="status" hidden></span></div>
       <div id="empty" class="empty">
         <span class="empty-icon" aria-hidden="true"><i></i><i></i><i></i></span>
         <h3>Chưa có mốc</h3>
-        <p class="hint">Bấm Chia mốc để xem danh sách phần.</p>
+        <p id="empty-hint" class="hint">Bấm Chia mốc để xem danh sách phần.</p>
       </div>
       <div id="result" class="result" hidden>
         <p id="video-title" class="hint"></p>
@@ -110,7 +189,6 @@
         <p id="save-status" class="hint save-status" role="status" hidden></p>
       </div>
     </section>
-  </div>
 </main>
 <footer class="app-footer">
   <nav aria-label="Tài liệu YoVidTik">
@@ -129,6 +207,7 @@
         <button class="youtube-link" data-part="tiktok" type="button" hidden>Đăng lên TikTok</button>
       </div>
     </div>
+    <p class="warning segment-warning" data-part="warning" hidden></p>
     <div class="segment-body">
       <section class="preview" data-part="preview">
         <video class="video-frame" data-part="video" preload="metadata" playsinline disablepictureinpicture disableremoteplayback></video>
@@ -246,11 +325,11 @@
       <button id="save-settings" class="primary" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Lưu cài đặt</button>
       <button id="default-settings" class="youtube-link" type="button">Dùng mặc định</button>
     </div>
-    <p class="hint">Đường dẫn mới áp dụng từ lượt tải tiếp theo.</p>
+    <p class="hint">Đường dẫn mới áp dụng từ lượt tải hoặc xuất tệp tiếp theo.</p>
   </form>
   <div class="danger-area">
-    <p class="hint">Dọn video nguồn và clip đã xuất do YoVidTik lưu trên máy, kể cả ở thư mục đã dùng trước đây.</p>
-    <button id="purge-videos" class="youtube-link danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa toàn bộ video YoVidTik</button>
+    <p class="hint">Dọn video nguồn, clip và âm thanh do YoVidTik lưu trên máy, kể cả ở thư mục đã dùng trước đây.</p>
+    <button id="purge-videos" class="youtube-link danger" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa tệp do YoVidTik lưu</button>
   </div>
   <p id="settings-status" class="hint" role="status" hidden></p>
 </dialog>
