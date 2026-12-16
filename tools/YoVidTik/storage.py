@@ -112,13 +112,15 @@ class Storage:
     def read_job(self, job_id: str) -> dict | None:
         return read_json(self.index / f"{job_id}.json")
 
-    def find_source(self, url: str) -> dict | None:
+    def find_source(self, source: str, version: list[int] | None = None) -> dict | None:
         manifests: list[Path] = sorted(self.index.glob("*.json"), key=lambda path: path.stat().st_mtime_ns, reverse=True)
         for manifest in manifests:
             if not JOB_ID.fullmatch(manifest.stem):
                 continue
             job: dict | None = self.read_job(manifest.stem)
-            if not job or job.get("kind") == "merge" or job.get("url") != url or job.get("status") not in {"downloaded", "ready", "done"}:
+            if not job or job.get("kind") == "merge" or job.get("source", job.get("url")) != source or job.get("status") not in {"downloaded", "ready", "done"}:
+                continue
+            if job.get("source_version") != version:
                 continue
             source_id: str = job.get("source_id", job["id"])
             if JOB_ID.fullmatch(source_id) and (Path(job["cache_root"]) / source_id / "source.mp4").is_file():

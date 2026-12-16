@@ -1,12 +1,12 @@
 "use strict";
 
 const ui = Object.fromEntries([
-  "source-form", "source-url", "count", "split", "startup", "form-error", "download-source", "source-status", "average-duration",
+  "source-form", "source-url", "pick-source", "count", "split", "startup", "form-error", "download-source", "source-status", "average-duration",
   "export-speed", "export-speed-value", "part-template",
   "download-progress-box", "download-label", "download-percent", "download-progress",
   "cut-progress-box", "cut-label", "cut-percent", "cut-progress",
   "workflow-tabs", "youtube-tab", "merge-tab", "youtube-workspace", "merge-workspace", "results-panel", "empty-hint",
-  "media-form", "merge-url", "extract-audio", "download-audio", "audio-preview", "local-video-path", "pick-video",
+  "media-form", "merge-url", "pick-audio", "extract-audio", "download-audio", "audio-preview", "local-video-path", "pick-video",
   "merge-audio", "download-merged", "merge-basis", "merge-basis-hint", "merge-count", "merge-warning", "media-status", "media-error",
   "merge-speed", "merge-speed-value", "merge-cut", "merge-cut-status", "merge-cut-progress-box", "merge-cut-label", "merge-cut-percent", "merge-cut-progress",
   "media-progress-box", "media-label", "media-percent", "media-progress",
@@ -75,8 +75,7 @@ function message(id, text) {
   ui[id].hidden = !text;
 }
 
-function inputVideoUrl(id = "source-url") {
-  const raw = ui[id].value.trim();
+function youtubeVideoUrl(raw) {
   if (!raw) return "";
   try {
     const link = new URL(raw.includes("://") ? raw : "https://" + raw);
@@ -94,8 +93,17 @@ function inputVideoUrl(id = "source-url") {
   }
 }
 
+function inputSource(id = "source-url") {
+  const raw = ui[id].value.trim();
+  return youtubeVideoUrl(raw) || raw;
+}
+
+function matchingVideo() {
+  return job && (job.source ?? job.url) === inputSource() ? job : null;
+}
+
 function canCut() {
-  return job?.status === "ready" && job.url === inputVideoUrl() && job.count === ui.count.valueAsNumber;
+  return matchingVideo()?.status === "ready" && job.count === ui.count.valueAsNumber;
 }
 
 function averageDuration(durationMs, count) {
@@ -109,15 +117,20 @@ function averageDuration(durationMs, count) {
 
 function refreshSourceControls() {
   ui.cut.disabled = operating || !canCut();
-  const source = job?.url === inputVideoUrl() ? job : null;
+  const source = matchingVideo();
   message("source-status", source?.status === "downloaded" ? "Đã có video nguồn. Bạn có thể chia mốc." : "");
   const average = averageDuration(source?.duration_ms, ui.count.valueAsNumber);
   message("average-duration", average ? "Trung bình mỗi phần dài " + average : "");
+  showOutput("cut-status", source);
+  if (activeWorkflow === "youtube") renderResults(source);
 }
 
 function setOperating(value) {
   operating = value;
-  for (const id of ["source-url", "count", "split", "download-source", "export-speed", "merge-url", "local-video-path", "pick-video", "merge-basis", "merge-count", "merge-speed"]) ui[id].disabled = value;
+  for (const id of [
+    "source-url", "pick-source", "count", "split", "download-source", "export-speed",
+    "merge-url", "pick-audio", "local-video-path", "pick-video", "merge-basis", "merge-count", "merge-speed",
+  ]) ui[id].disabled = value;
   refreshSourceControls();
   refreshMediaControls();
   refreshSettingsControls();
@@ -157,13 +170,13 @@ function showProgress(kind, visible, progress, label) {
 
 function matchingMedia(kind) {
   const current = mediaJobs[kind];
-  return current?.url === inputVideoUrl("merge-url") ? current : null;
+  return current && (current.source ?? current.url) === inputSource("merge-url") ? current : null;
 }
 
 function preparedMerge() {
   const merge = matchingMedia("merge");
   if (!merge?.basis || merge.basis !== ui["merge-basis"].value || merge.audio_id !== matchingMedia("audio")?.id) return null;
-  return mergePath === ui["local-video-path"].value.trim() ? merge : null;
+  return (merge.video_source ?? mergePath) === inputSource("local-video-path") ? merge : null;
 }
 
 function warningText(adjustment, part) {
@@ -212,15 +225,15 @@ function refreshMediaControls() {
 function assignMediaJob(next) {
   mediaJobs[next.kind] = next;
   refreshMediaControls();
-  if (next.error && next.url === inputVideoUrl("merge-url")) message("media-error", next.error);
+  if (next.error && matchingMedia(next.kind)) message("media-error", next.error);
 }
 
 function rememberMedia() {
   writeValue(lastMediaKey, { audio: mediaJobs.audio?.id, merge: mediaJobs.merge?.id, path: mergePath });
 }
 
-async function extractAudio(url) {
-  const next = await api("/api/media", { kind: "audio", url });
+async function extractAudio(source, audioId) {
+  const next = await api("/api/media", { kind: "audio", source, audio_id: audioId });
   assignMediaJob(next);
   rememberMedia();
   return followJob(next, assignMediaJob);
@@ -228,15 +241,15 @@ async function extractAudio(url) {
 
 async function runMedia(kind) {
   if (operating || !ui["merge-url"].reportValidity()) return;
-  const url = inputVideoUrl("merge-url");
-  if (!url) {
-    message("media-error", "Hãy nhập link hợp lệ của một video YouTube.");
+  const source = inputSource("merge-url");
+  if (!source) {
+    message("media-error", "Hãy nhập link YouTube hoặc đường dẫn tệp lấy âm thanh.");
     ui["merge-url"].focus();
     return;
   }
-  const path = ui["local-video-path"].value.trim();
-  if (kind === "merge" && !path) {
-    message("media-error", "Hãy nhập đường dẫn hoặc chọn video trên máy.");
+  const videoSource = inputSource("local-video-path");
+  if (kind === "merge" && !videoSource) {
+    message("media-error", "Hãy nhập link YouTube hoặc chọn video trên máy.");
     ui["local-video-path"].focus();
     return;
   }
@@ -246,18 +259,23 @@ async function runMedia(kind) {
   showProgress("media", true, null, "Đang chuẩn bị…");
   try {
     if (kind === "audio") {
-      await extractAudio(url);
+      await extractAudio(source);
       return;
     }
-    let audio = matchingMedia("audio");
-    if (audio?.status !== "exported") audio = await extractAudio(url);
+    const audio = await extractAudio(source, matchingMedia("audio")?.id);
     if (audio.status !== "exported") return;
     const prepared = preparedMerge();
     const resplit = prepared?.count !== count && ["downloaded", "ready", "done"].includes(prepared?.status);
-    const next = resplit ? await api("/api/jobs/" + prepared.id + "/split", { count }) : await api("/api/media", {
-      kind, url, count, path, basis: ui["merge-basis"].value, audio_id: audio.id,
-    });
-    mergePath = path;
+    let next;
+    if (resplit) {
+      try {
+        next = await api("/api/jobs/" + prepared.id + "/split", { count });
+      } catch (error) {
+        if (error.code !== "source_changed") throw error;
+      }
+    }
+    next ??= await api("/api/media", { kind, source, count, video_source: videoSource, basis: ui["merge-basis"].value, audio_id: audio.id });
+    mergePath = videoSource;
     assignMediaJob(next);
     rememberMedia();
     await followJob(next, assignMediaJob);
@@ -269,20 +287,23 @@ async function runMedia(kind) {
   }
 }
 
-async function pickVideo() {
+async function pickMediaFile(inputId, buttonId, kind) {
   if (operating) return;
+  const isCut = inputId === "source-url";
+  const errorId = isCut ? "form-error" : "media-error";
   setOperating(true);
-  message("media-error", "");
-  message("media-status", "Hãy chọn tệp video trong hộp thoại Windows.");
+  message(errorId, "");
+  if (!isCut) message("media-status", "Hãy chọn tệp trong hộp thoại Windows.");
   try {
-    const data = await api("/api/media/pick", { path: ui["local-video-path"].value.trim() });
-    if (data.path) ui["local-video-path"].value = data.path;
+    const raw = ui[inputId].value.trim();
+    const data = await api("/api/media/pick", { kind, path: youtubeVideoUrl(raw) ? "" : raw });
+    if (data.path) ui[inputId].value = data.path;
   } catch (error) {
-    message("media-error", error.message);
+    message(errorId, error.message);
   } finally {
-    message("media-status", "");
+    if (!isCut) message("media-status", "");
     setOperating(false);
-    if (activeWorkflow === "merge") ui["pick-video"].focus();
+    if (activeWorkflow === (isCut ? "youtube" : "merge")) ui[buttonId].focus();
   }
 }
 
@@ -298,7 +319,8 @@ async function restoreMedia() {
       if (typeof id !== "string" || !/^[a-f0-9]{16}$/.test(id)) continue;
       const previous = await api("/api/jobs/" + id).catch(() => null);
       if (previous?.kind !== kind) continue;
-      if (!ui["merge-url"].value) ui["merge-url"].value = previous.url;
+      if (!ui["merge-url"].value) ui["merge-url"].value = previous.source ?? previous.url;
+      if (previous.video_source) ui["local-video-path"].value = previous.video_source;
       if (previous.basis) ui["merge-basis"].value = previous.basis;
       if (previous.count && kind === "merge") ui["merge-count"].value = previous.count;
       assignMediaJob(previous);
@@ -640,7 +662,9 @@ function renderParts(current) {
   if (displayed === view) return;
   clearPreviews();
   displayed = view;
-  const videoId = current.kind === "merge" ? "merge:" + (current.source_id || current.id) : new URL(current.url).searchParams.get("v");
+  let videoId = "file:" + current.source;
+  if (current.kind === "merge") videoId = "merge:" + (current.source_id || current.id);
+  else if (current.url) videoId = new URL(current.url).searchParams.get("v");
   const key = "yovidtik:notes:v2:" + videoId + ":" + current.count;
   const existing = readValue(key);
   const notes = Array.isArray(existing) ? existing : [];
@@ -702,18 +726,16 @@ function selectWorkflow(workflow) {
   const workspace = ui[workflow + "-workspace"];
   if (ui["results-panel"].parentElement !== workspace) workspace.append(ui["results-panel"]);
   ui["empty-hint"].textContent = isMerge ? "Bấm Ghép và chia mốc để xem các phần đã ghép." : "Bấm Chia mốc để xem danh sách phần.";
-  renderResults(isMerge ? preparedMerge() : job);
+  renderResults(isMerge ? preparedMerge() : matchingVideo());
   writeValue(lastWorkflowKey, workflow);
 }
 
 function assignJob(next) {
   job = next;
-  showProgress("download", job.status === "downloading", job.progress, job.progress_label || "Đang tải video nguồn…");
+  showProgress("download", job.status === "downloading", job.progress, job.progress_label || "Đang chuẩn bị video nguồn…");
   showProgress("cut", job.status === "cutting", job.progress, job.progress_label || "Đang cắt video…");
   message("form-error", job.error);
   refreshSourceControls();
-  showOutput("cut-status", job);
-  if (activeWorkflow === "youtube") renderResults(job);
 }
 
 async function followJob(current = job, apply = assignJob) {
@@ -727,13 +749,13 @@ async function followJob(current = job, apply = assignJob) {
 
 async function begin(mode) {
   if (operating || !ui["source-url"].reportValidity() || (mode === "split" && !ui.count.reportValidity())) return;
-  const url = inputVideoUrl();
-  if (!url) {
-    message("form-error", "Hãy nhập link hợp lệ của một video YouTube.");
+  const source = inputSource();
+  if (!source) {
+    message("form-error", "Hãy nhập link YouTube hoặc đường dẫn tệp video.");
     ui["source-url"].focus();
     return;
   }
-  const payload = { mode, url, count: ui.count.valueAsNumber };
+  const payload = { mode, source, count: ui.count.valueAsNumber };
   setOperating(true);
   message("form-error", "");
   if (mode === "download") showProgress("download", true, null, "Đang kiểm tra video nguồn…");
@@ -787,7 +809,7 @@ async function restoreJob() {
   setOperating(true);
   try {
     const previous = await api("/api/jobs/" + id);
-    if (!ui["source-url"].value) ui["source-url"].value = previous.url;
+    if (!ui["source-url"].value) ui["source-url"].value = previous.source ?? previous.url;
     if (previous.count) ui.count.value = previous.count;
     assignJob(previous);
     await followJob();
@@ -804,14 +826,19 @@ ui["source-form"].addEventListener("submit", (event) => {
 });
 ui.cut.addEventListener("click", () => void runCut("youtube"));
 ui["download-source"].addEventListener("click", () => void begin("download"));
-ui["source-url"].addEventListener("input", refreshSourceControls);
+ui["pick-source"].addEventListener("click", () => void pickMediaFile("source-url", "pick-source", "video"));
+ui["source-url"].addEventListener("input", () => {
+  message("form-error", "");
+  refreshSourceControls();
+});
 ui["media-form"].addEventListener("submit", (event) => {
   event.preventDefault();
   void runMedia("merge");
 });
 ui["extract-audio"].addEventListener("click", () => void runMedia("audio"));
 ui["audio-preview"].addEventListener("play", () => activePreview?.video.pause());
-ui["pick-video"].addEventListener("click", () => void pickVideo());
+ui["pick-audio"].addEventListener("click", () => void pickMediaFile("merge-url", "pick-audio", "audio"));
+ui["pick-video"].addEventListener("click", () => void pickMediaFile("local-video-path", "pick-video", "video"));
 ui["merge-cut"].addEventListener("click", () => void runCut("merge"));
 for (const id of ["merge-url", "local-video-path", "merge-basis", "merge-count"]) {
   ui[id].addEventListener("input", () => {

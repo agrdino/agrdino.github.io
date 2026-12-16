@@ -27,7 +27,7 @@
     <h2 id="install">Cài đặt và mở ứng dụng</h2>
     <ol>
       <li>Cài Python 3.11 trở lên và bảo đảm lệnh <code>python</code> chạy được trong PowerShell.</li>
-      <li>Trong môi trường Python dùng để chạy YoVidTik, cài công cụ tải và xử lý video. Nếu chưa có FFmpeg, có thể dùng gói <code>imageio-ffmpeg</code>.</li>
+      <li>YoVidTik dùng FFmpeg để xử lý tệp và yt-dlp khi cần tải từ YouTube. Nếu chưa có FFmpeg, có thể dùng gói <code>imageio-ffmpeg</code>.</li>
     </ol>
     <pre><code>python -m pip install yt-dlp imageio-ffmpeg</code></pre>
     <p>Chạy <code>start.cmd</code> trong thư mục ứng dụng. Ứng dụng sẽ tự mở trong trình duyệt mặc định. Nếu YoVidTik đã chạy trên cổng đó, <code>start.cmd</code> mở lại phiên đang chạy. Nếu tab chưa mở, dùng địa chỉ in trong cửa sổ ứng dụng. Địa chỉ mặc định là <code>http://127.0.0.1:8765/</code>.</p>
@@ -35,20 +35,20 @@
   <section aria-labelledby="cut">
     <h2 id="cut">Chia và xuất video</h2>
     <ol>
-      <li>Dán liên kết YouTube và nhập số phần.</li>
-      <li>Bấm <strong>Chia mốc</strong>. Nếu chưa có video trong cache, xác nhận để tải video nguồn.</li>
+      <li>Dán link YouTube, nhập đường dẫn đầy đủ như <code>D:\Video\clip.mp4</code> hoặc dùng nút chọn tệp, rồi nhập số phần. Có thể dán cả đường dẫn dạng <code>file:///D:/Video/clip.mp4</code>.</li>
+      <li>Bấm <strong>Chia mốc</strong>. Tệp cục bộ được đọc trực tiếp trên máy. Với link YouTube chưa có trong cache, xác nhận để tải video nguồn.</li>
       <li>Xem trước từng phần và nhập mô tả nếu cần. Tốc độ xem trước điều khiển trình phát. Tốc độ của tệp MP4 được chọn ở <strong>Tùy chọn video xuất</strong>.</li>
       <li>Bấm <strong>Cắt</strong>. Khi hoàn tất, mở thư mục output được hiển thị hoặc bấm <strong>Tải MP4</strong> ở phần bạn cần.</li>
     </ol>
   </section>
   <section aria-labelledby="audio">
-    <h2 id="audio">Tách âm thanh và ghép vào video của bạn</h2>
+    <h2 id="audio">Tách và ghép âm thanh</h2>
     <ol>
-      <li>Mở tab <strong>Ghép âm thanh YouTube</strong> và dán link YouTube. Bấm <strong>Tách âm thanh</strong> nếu muốn nghe thử hoặc tải tệp M4A riêng.</li>
-      <li>Ở ô <strong>Video của bạn</strong>, dán đường dẫn đến tệp hoặc dán đường dẫn thư mục rồi bấm biểu tượng thư mục để chọn video.</li>
+      <li>Mở tab <strong>Ghép âm thanh</strong>. Ở ô <strong>Nguồn âm thanh</strong>, dán link YouTube, nhập đường dẫn hoặc chọn tệp âm thanh hay video trên máy. Bấm <strong>Tách âm thanh</strong> để nghe thử hoặc tải tệp M4A riêng.</li>
+      <li>Ở ô <strong>Nguồn hình ảnh</strong>, dán link YouTube, nhập đường dẫn hoặc chọn video trên máy. Có thể kết hợp hai loại nguồn trong cùng một lần ghép.</li>
       <li>Chọn thời lượng gốc. <strong>Lấy video làm gốc</strong> sẽ cắt âm thanh dư hoặc thêm khoảng lặng. <strong>Lấy âm thanh làm gốc</strong> sẽ cắt hình ảnh dư hoặc thêm màn hình đen.</li>
       <li>Nhập số phần và bấm <strong>Ghép và chia mốc</strong>. Chọn 1 phần nếu muốn xuất cả video. Khi thời lượng khác nhau, YoVidTik hiển thị cảnh báo chung và đánh dấu những phần bị ảnh hưởng.</li>
-      <li>Xem trước từng phần rồi bấm <strong>Xuất MP4</strong>. Các clip có hình ảnh từ video của bạn và âm thanh từ YouTube.</li>
+      <li>Xem trước từng phần rồi bấm <strong>Xuất MP4</strong>.</li>
     </ol>
   </section>
   <section aria-labelledby="tiktok">

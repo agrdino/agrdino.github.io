@@ -1,6 +1,6 @@
 # YoVidTik
 
-YoVidTik chia video YouTube thành các clip MP4 trên máy Windows. Xem [hướng dẫn cài đặt và sử dụng](docs/guide.html).
+YoVidTik cắt video, tách và ghép âm thanh từ YouTube hoặc tệp trên máy Windows. Xem [hướng dẫn cài đặt và sử dụng](docs/guide.html).
 
 ## Cấu trúc dự án
 

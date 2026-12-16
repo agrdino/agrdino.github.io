@@ -26,14 +26,14 @@
   <section aria-labelledby="local-data">
     <h2 id="local-data">Dữ liệu trên máy</h2>
     <ul>
-      <li>Ứng dụng lưu liên kết và tiêu đề video nguồn, thời lượng, mốc cắt, trạng thái xử lý và đường dẫn tệp trong dữ liệu công việc cục bộ.</li>
+      <li>Ứng dụng lưu link YouTube hoặc đường dẫn tệp nguồn trên máy, tiêu đề video, thời lượng, mốc cắt và trạng thái xử lý trong dữ liệu công việc cục bộ.</li>
       <li>Video nguồn và clip MP4 được lưu trong thư mục <code>cache</code> và <code>output</code> mặc định hoặc các thư mục bạn đã chọn. Cài đặt thư mục được lưu trên máy.</li>
       <li>Trình duyệt lưu mã công việc gần nhất và mô tả từng phần bằng <code>localStorage</code> của địa chỉ YoVidTik.</li>
     </ul>
   </section>
   <section aria-labelledby="network">
     <h2 id="network">Kết nối mạng và dịch vụ bên thứ ba</h2>
-    <p>Khi bạn yêu cầu tải video, YoVidTik dùng yt-dlp để kết nối tới YouTube và máy chủ phân phối video. Dịch vụ nguồn có thể nhận địa chỉ IP và thông tin yêu cầu mạng theo chính sách của họ. FFmpeg đọc và cắt tệp trên máy.</p>
+    <p>Khi cần lấy video hoặc âm thanh từ link YouTube, YoVidTik dùng yt-dlp để kết nối tới YouTube và máy chủ phân phối. Dịch vụ nguồn có thể nhận địa chỉ IP và thông tin yêu cầu mạng theo chính sách của họ. YoVidTik dùng FFmpeg để đọc và xử lý tệp cục bộ trên máy.</p>
     <p>YoVidTik xử lý clip xuất và mô tả trên máy. Khi bạn kết nối TikTok, YoVidTik đọc tên hiển thị và mã tài khoản để xác định tài khoản nhận clip. Token ủy quyền nằm trong bộ nhớ của YoVidTik trong phiên chạy. Bạn có thể thu hồi quyền bằng nút <strong>Ngắt kết nối</strong>.</p>
     <p>Khi bạn xác nhận chia sẻ, YoVidTik gửi clip đã chọn và các tùy chọn đăng bạn đã nhập cho TikTok. TikTok xử lý video theo <a href="https://www.tiktok.com/legal/page/row/privacy-policy/en">Chính sách quyền riêng tư của TikTok</a>. Mã theo dõi của lần gửi và trạng thái xử lý được lưu trên máy để bạn có thể xem lại sau khi kết nối lại cùng tài khoản.</p>
   </section>
